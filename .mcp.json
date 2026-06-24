@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "data-cleaner": {
+      "type": "stdio",
+      "command": "poetry",
+      "args": [
+        "run",
+        "python",
+        "-m",
+        "src.servers.data_cleaner.server"
+      ]
+    },
+    "feature-engineer": {
+      "type": "stdio",
+      "command": "poetry",
+      "args": [
+        "run",
+        "python",
+        "-m",
+        "src.servers.feature_engineer.server"
+      ]
+    }
+  }
+}
