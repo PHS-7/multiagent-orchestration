@@ -1,0 +1,98 @@
+# Protocolo Experimental
+
+Comparação entre **baseline stateless acoplado** e a **arquitetura proposta
+(MCP + LangGraph)** para pré-processamento de dados em ML. Ambos os cenários
+recebem exatamente os mesmos dados ruidosos, as mesmas sementes e as mesmas
+partições de treino/teste, de modo que qualquer diferença seja atribuível à
+arquitetura — não aos dados.
+
+> Esta etapa **não usa LLM real**. O fluxo do orquestrador é determinístico e o
+> ponto de intervenção humana (HITL) é simulado.
+
+## 1. Datasets
+
+| Dataset | Tarefa | Coluna alvo |
+|---|---|---|
+| Titanic | Classificação | `Survived` |
+| California Housing | Regressão | `MedHouseVal` |
+
+Os datasets brutos ficam em `datasets/raw/<dataset>.csv`. Os scripts são
+genéricos: qualquer CSV pode ser usado informando `--input`, `--target` e
+`--task`. Os datasets reais não são versionados no repositório.
+
+## 2. Sementes (seeds)
+
+Uma semente inteira (`--seed`, padrão `42`) governa **toda** a aleatoriedade:
+
+- geração de ruído sintético (`numpy.random.default_rng(seed)`);
+- partição treino/teste do downstream (`train_test_split(random_state=seed)`).
+
+Mesma semente ⇒ mesmo dataset ruidoso ⇒ mesma partição ⇒ resultados
+reproduzíveis.
+
+## 3. Versões de ruído sintético
+
+`generate_noise.py` insere, de forma controlada e reprodutível:
+
+- **valores ausentes**: fração das células (colunas não protegidas) → `NaN`;
+- **duplicatas**: fração das linhas duplicadas (cópias exatas);
+- **inconsistência de formatação** em colunas categóricas (troca de caixa).
+
+A coluna alvo é protegida (não recebe ruído), preservando a avaliação
+downstream. O dataset original **nunca** é sobrescrito.
+
+## 4. Cenários avaliados
+
+| Cenário | Execução | Acoplamento |
+|---|---|---|
+| `baseline` | `src/baseline/stateless_pipeline.py` | importação direta de `tools.py` |
+| `mcp` | orquestrador LangGraph + cliente MCP | ferramentas via protocolo MCP (stdio) |
+
+Fluxo funcional comum: profile → remove_duplicates → impute → validate →
+(HITL) → normalize → encode → finalize.
+
+## 5. Diretórios
+
+```
+datasets/raw/                      # entrada bruta
+datasets/noisy/                    # dataset ruidoso (compartilhado)
+datasets/processed/baseline/       # saída do baseline
+datasets/processed/mcp/            # saída do orquestrador MCP
+artifacts/reports/{baseline,mcp}/  # relatórios por cenário
+artifacts/reports/final_experiment_report.json
+artifacts/metrics/                 # data_metrics.{csv,json}, software_metrics.{csv,json}
+artifacts/downstream/              # downstream_metrics.{csv,json}
+```
+
+## 6. Métricas coletadas
+
+- **Software** (`collect_software_metrics.py`): por componente (`baseline`,
+  `orchestrator_mcp`, `mcp_servers`): nº de arquivos, LOC/SLOC, complexidade
+  ciclomática (Radon), nº de importações diretas de `tools.py` e flag
+  `imports_tools_directly`. *Indicadores indiretos de impacto de mudança — não
+  medidas absolutas de desacoplamento.*
+- **Qualidade dos dados** (`collect_data_metrics.py`): linhas, colunas,
+  ausentes por coluna e proporção, duplicatas, tipos e estatísticas numéricas,
+  para `raw`, `noisy`, `baseline` e `mcp`.
+- **Downstream** (`evaluate_downstream.py`): classificação →
+  accuracy/precision/recall/f1; regressão → MAE/RMSE/R².
+
+## 7. Formato dos relatórios
+
+Todo relatório de execução carrega o envelope comum:
+
+```json
+{ "scenario": "...", "dataset": "...", "seed": 42, "timestamp_utc": "...", "...": "..." }
+```
+
+Métricas são salvas em JSON (detalhado) **e** CSV (resumo). O relatório final
+(`final_experiment_report.json`) agrega ruído, baseline, MCP, métricas de
+dados, downstream e software, além do campo `same_noisy_input`.
+
+## 8. Reprodutibilidade
+
+- Comando único: `poetry run python -m src.experiments.run_all --dataset titanic --seed 42`.
+- Mesma semente ⇒ mesmo ruído (verificado por teste) e mesma partição.
+- Baseline e MCP consomem **o mesmo arquivo** `datasets/noisy/<dataset>_seed<seed>.csv`.
+- Nenhuma etapa sobrescreve o dataset original (guarda em `dataset_io.write_csv`).
+- Todos os relatórios são auditáveis e serializáveis em JSON.
