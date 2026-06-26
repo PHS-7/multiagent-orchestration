@@ -1,0 +1,15 @@
+dataset,seed,task,scenario,metric,n_obs,mean,std,min,max
+titanic,5,classification,baseline,accuracy,1,0.7892376681614349,,0.7892376681614349,0.7892376681614349
+titanic,5,classification,baseline,precision,1,0.7870645982305176,,0.7870645982305176,0.7870645982305176
+titanic,5,classification,baseline,recall,1,0.7892376681614349,,0.7892376681614349,0.7892376681614349
+titanic,5,classification,baseline,f1,1,0.7861050559719635,,0.7861050559719635,0.7861050559719635
+titanic,5,classification,mcp,accuracy,1,0.7892376681614349,,0.7892376681614349,0.7892376681614349
+titanic,5,classification,mcp,precision,1,0.7870645982305176,,0.7870645982305176,0.7870645982305176
+titanic,5,classification,mcp,recall,1,0.7892376681614349,,0.7892376681614349,0.7892376681614349
+titanic,5,classification,mcp,f1,1,0.7861050559719635,,0.7861050559719635,0.7861050559719635
+titanic,5,regression,baseline,mae,0,,,,
+titanic,5,regression,baseline,rmse,0,,,,
+titanic,5,regression,baseline,r2,0,,,,
+titanic,5,regression,mcp,mae,0,,,,
+titanic,5,regression,mcp,rmse,0,,,,
+titanic,5,regression,mcp,r2,0,,,,

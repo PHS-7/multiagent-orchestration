@@ -1,0 +1,13 @@
+approach,metric,n_obs,mean,std,min,max
+baseline,files,1,3.0,,3.0,3.0
+baseline,loc,1,189.0,,189.0,189.0
+baseline,sloc,1,128.0,,128.0,128.0
+baseline,total_cc,1,7.0,,7.0,7.0
+baseline,avg_cc,1,1.75,,1.75,1.75
+baseline,direct_tool_imports,1,2.0,,2.0,2.0
+mcp,files,2,6.0,1.4142135623730951,5.0,7.0
+mcp,loc,2,667.0,140.0071426749364,568.0,766.0
+mcp,sloc,2,452.5,67.17514421272202,405.0,500.0
+mcp,total_cc,2,100.5,24.748737341529164,83.0,118.0
+mcp,avg_cc,2,2.451219512195122,0.6036277400372966,2.024390243902439,2.8780487804878048
+mcp,direct_tool_imports,2,1.0,1.4142135623730951,0.0,2.0

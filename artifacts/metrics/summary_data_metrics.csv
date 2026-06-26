@@ -1,0 +1,17 @@
+dataset,seed,stage,metric,n_obs,mean,std,min,max
+titanic,5,raw,n_rows,1,891.0,,891.0,891.0
+titanic,5,raw,n_columns,1,12.0,,12.0,12.0
+titanic,5,raw,n_duplicates,1,0.0,,0.0,0.0
+titanic,5,raw,total_missing,1,866.0,,866.0,866.0
+titanic,5,noisy,n_rows,1,980.0,,980.0,980.0
+titanic,5,noisy,n_columns,1,12.0,,12.0,12.0
+titanic,5,noisy,n_duplicates,1,89.0,,89.0,89.0
+titanic,5,noisy,total_missing,1,1948.0,,1948.0,1948.0
+titanic,5,baseline,n_rows,1,891.0,,891.0,891.0
+titanic,5,baseline,n_columns,1,1596.0,,1596.0,1596.0
+titanic,5,baseline,n_duplicates,1,0.0,,0.0,0.0
+titanic,5,baseline,total_missing,1,0.0,,0.0,0.0
+titanic,5,mcp,n_rows,1,891.0,,891.0,891.0
+titanic,5,mcp,n_columns,1,1596.0,,1596.0,1596.0
+titanic,5,mcp,n_duplicates,1,0.0,,0.0,0.0
+titanic,5,mcp,total_missing,1,0.0,,0.0,0.0
