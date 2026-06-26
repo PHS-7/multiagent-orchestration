@@ -9,6 +9,29 @@ arquitetura — não aos dados.
 > Esta etapa **não usa LLM real**. O fluxo do orquestrador é determinístico e o
 > ponto de intervenção humana (HITL) é simulado.
 
+## 0. Preparação dos dados brutos
+
+Os CSVs brutos não são versionados. Antes de qualquer execução, prepare-os:
+
+```bash
+poetry run python -m src.experiments.prepare_raw_datasets
+```
+
+O script garante `datasets/raw/` e grava:
+
+- `california.csv` e `california_housing.csv` (mesmo conteúdo; o primeiro é o
+  nome canônico esperado por `run_all --dataset california`), obtidos via
+  `sklearn.datasets.fetch_california_housing`;
+- `titanic.csv`, que **não** possui fonte automática confiável configurada.
+  Para o Titanic, escolha:
+  - `--titanic-source <CAMINHO_CSV>`: copia um Titanic real existente;
+  - `--synthetic-titanic`: gera um Titanic **sintético** (semente fixa),
+    sinalizado no relatório como destinado **apenas a smoke test** — nunca a
+    resultados finais.
+
+Arquivos já presentes não são sobrescritos (use `--force` para forçar). O script
+não baixa dados de URLs arbitrárias.
+
 ## 1. Datasets
 
 | Dataset | Tarefa | Coluna alvo |
