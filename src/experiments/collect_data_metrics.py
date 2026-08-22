@@ -11,6 +11,10 @@ from typing import Any
 
 import pandas as pd
 
+# Métricas de dados consolidadas por estágio (long/tidy).
+DATA_METRIC_KEYS = ("n_rows", "n_columns", "n_duplicates", "total_missing")
+DATA_RUN_FIELDS = ("dataset", "seed", "stage", "metric", "value", "timestamp_utc")
+
 
 def _numeric_stats(df: pd.DataFrame) -> dict[str, dict[str, float]]:
     numeric = df.select_dtypes(include="number")
@@ -73,5 +77,62 @@ def save_data_metrics(
             handle,
             fieldnames=["dataset", "n_rows", "n_columns", "n_duplicates", "total_missing"],
         )
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def _stage_metric_values(metrics_one: dict[str, Any]) -> dict[str, int]:
+    """Reduz as métricas detalhadas de um estágio às quatro métricas-chave."""
+    return {
+        "n_rows": int(metrics_one["n_rows"]),
+        "n_columns": int(metrics_one["n_columns"]),
+        "n_duplicates": int(metrics_one["n_duplicates"]),
+        "total_missing": int(sum(metrics_one["missing_values"].values())),
+    }
+
+
+def data_metrics_long_rows(
+    metrics: dict[str, Any], *, dataset: str, seed: int, timestamp_utc: str
+) -> list[dict[str, Any]]:
+    """Converte as métricas por estágio em linhas long/tidy.
+
+    Cada linha carrega ``dataset``, ``seed``, ``stage``, ``metric``, ``value``
+    e ``timestamp_utc`` (estágios: raw/noisy/baseline/mcp).
+    """
+    rows: list[dict[str, Any]] = []
+    for stage, metrics_one in metrics.items():
+        for metric, value in _stage_metric_values(metrics_one).items():
+            rows.append(
+                {
+                    "dataset": dataset,
+                    "seed": seed,
+                    "stage": stage,
+                    "metric": metric,
+                    "value": value,
+                    "timestamp_utc": timestamp_utc,
+                }
+            )
+    return rows
+
+
+def save_data_metrics_run(
+    metrics: dict[str, Any],
+    csv_path: str | Path,
+    *,
+    dataset: str,
+    seed: int,
+    timestamp_utc: str,
+) -> None:
+    """Persiste as métricas de dados de UMA execução em CSV long/tidy.
+
+    Arquivo por execução (não sobrescreve outras seeds): cada chamada grava um
+    CSV próprio identificado por ``dataset``/``seed``.
+    """
+    rows = data_metrics_long_rows(
+        metrics, dataset=dataset, seed=seed, timestamp_utc=timestamp_utc
+    )
+    Path(csv_path).parent.mkdir(parents=True, exist_ok=True)
+    with Path(csv_path).open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(DATA_RUN_FIELDS))
         writer.writeheader()
         writer.writerows(rows)

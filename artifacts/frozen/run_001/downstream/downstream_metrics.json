@@ -1,0 +1,20 @@
+{
+  "baseline": {
+    "task": "classification",
+    "n_train": 668,
+    "n_test": 223,
+    "accuracy": 0.7892376681614349,
+    "precision": 0.7870645982305176,
+    "recall": 0.7892376681614349,
+    "f1": 0.7861050559719635
+  },
+  "mcp": {
+    "task": "classification",
+    "n_train": 668,
+    "n_test": 223,
+    "accuracy": 0.7892376681614349,
+    "precision": 0.7870645982305176,
+    "recall": 0.7892376681614349,
+    "f1": 0.7861050559719635
+  }
+}

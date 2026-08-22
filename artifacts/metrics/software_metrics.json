@@ -1,0 +1,29 @@
+{
+  "baseline": {
+    "files": 3,
+    "loc": 189,
+    "sloc": 128,
+    "total_cc": 7,
+    "avg_cc": 1.75,
+    "direct_tool_imports": 2,
+    "imports_tools_directly": true
+  },
+  "orchestrator_mcp": {
+    "files": 5,
+    "loc": 568,
+    "sloc": 405,
+    "total_cc": 83,
+    "avg_cc": 2.024390243902439,
+    "direct_tool_imports": 0,
+    "imports_tools_directly": false
+  },
+  "mcp_servers": {
+    "files": 7,
+    "loc": 766,
+    "sloc": 500,
+    "total_cc": 118,
+    "avg_cc": 2.8780487804878048,
+    "direct_tool_imports": 2,
+    "imports_tools_directly": true
+  }
+}

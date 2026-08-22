@@ -1,0 +1,9 @@
+dataset,seed,scenario,task,metric,value,timestamp_utc
+titanic,7,baseline,classification,accuracy,0.7982062780269058,2026-06-26T14:49:01.095463+00:00
+titanic,7,baseline,classification,precision,0.796235369765685,2026-06-26T14:49:01.095463+00:00
+titanic,7,baseline,classification,recall,0.7982062780269058,2026-06-26T14:49:01.095463+00:00
+titanic,7,baseline,classification,f1,0.7958440197974738,2026-06-26T14:49:01.095463+00:00
+titanic,7,mcp,classification,accuracy,0.7982062780269058,2026-06-26T14:49:01.095463+00:00
+titanic,7,mcp,classification,precision,0.796235369765685,2026-06-26T14:49:01.095463+00:00
+titanic,7,mcp,classification,recall,0.7982062780269058,2026-06-26T14:49:01.095463+00:00
+titanic,7,mcp,classification,f1,0.7958440197974738,2026-06-26T14:49:01.095463+00:00

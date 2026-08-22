@@ -23,6 +23,21 @@ from sklearn.metrics import (
 )
 from sklearn.model_selection import train_test_split
 
+# Métricas downstream relevantes por tarefa (long/tidy).
+DOWNSTREAM_METRIC_KEYS = {
+    "classification": ("accuracy", "precision", "recall", "f1"),
+    "regression": ("mae", "rmse", "r2"),
+}
+DOWNSTREAM_RUN_FIELDS = (
+    "dataset",
+    "seed",
+    "scenario",
+    "task",
+    "metric",
+    "value",
+    "timestamp_utc",
+)
+
 
 def _eval_classification(
     X: pd.DataFrame, y: pd.Series, seed: int, test_size: float
@@ -108,3 +123,54 @@ def save_downstream(
         writer = csv.DictWriter(handle, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(records)
+
+
+def downstream_long_rows(
+    metrics: dict[str, Any], *, dataset: str, seed: int, timestamp_utc: str
+) -> list[dict[str, Any]]:
+    """Converte as métricas downstream por cenário em linhas long/tidy.
+
+    Cada linha carrega ``dataset``, ``seed``, ``scenario``, ``task``,
+    ``metric``, ``value`` e ``timestamp_utc``. Apenas métricas presentes e
+    compatíveis com a tarefa são emitidas (sem fabricar valores).
+    """
+    rows: list[dict[str, Any]] = []
+    for scenario, values in metrics.items():
+        task = values.get("task")
+        for metric in DOWNSTREAM_METRIC_KEYS.get(task, ()):
+            if metric not in values:
+                continue
+            rows.append(
+                {
+                    "dataset": dataset,
+                    "seed": seed,
+                    "scenario": scenario,
+                    "task": task,
+                    "metric": metric,
+                    "value": values[metric],
+                    "timestamp_utc": timestamp_utc,
+                }
+            )
+    return rows
+
+
+def save_downstream_run(
+    metrics: dict[str, Any],
+    csv_path: str | Path,
+    *,
+    dataset: str,
+    seed: int,
+    timestamp_utc: str,
+) -> None:
+    """Persiste as métricas downstream de UMA execução em CSV long/tidy.
+
+    Arquivo por execução (não sobrescreve outras seeds).
+    """
+    rows = downstream_long_rows(
+        metrics, dataset=dataset, seed=seed, timestamp_utc=timestamp_utc
+    )
+    Path(csv_path).parent.mkdir(parents=True, exist_ok=True)
+    with Path(csv_path).open("w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=list(DOWNSTREAM_RUN_FIELDS))
+        writer.writeheader()
+        writer.writerows(rows)

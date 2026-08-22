@@ -1,0 +1,17 @@
+dataset,seed,stage,metric,value,timestamp_utc
+titanic,8,raw,n_rows,891,2026-06-26T14:49:13.471717+00:00
+titanic,8,raw,n_columns,12,2026-06-26T14:49:13.471717+00:00
+titanic,8,raw,n_duplicates,0,2026-06-26T14:49:13.471717+00:00
+titanic,8,raw,total_missing,866,2026-06-26T14:49:13.471717+00:00
+titanic,8,noisy,n_rows,980,2026-06-26T14:49:13.471717+00:00
+titanic,8,noisy,n_columns,12,2026-06-26T14:49:13.471717+00:00
+titanic,8,noisy,n_duplicates,89,2026-06-26T14:49:13.471717+00:00
+titanic,8,noisy,total_missing,1938,2026-06-26T14:49:13.471717+00:00
+titanic,8,baseline,n_rows,891,2026-06-26T14:49:13.471717+00:00
+titanic,8,baseline,n_columns,1597,2026-06-26T14:49:13.471717+00:00
+titanic,8,baseline,n_duplicates,0,2026-06-26T14:49:13.471717+00:00
+titanic,8,baseline,total_missing,0,2026-06-26T14:49:13.471717+00:00
+titanic,8,mcp,n_rows,891,2026-06-26T14:49:13.471717+00:00
+titanic,8,mcp,n_columns,1597,2026-06-26T14:49:13.471717+00:00
+titanic,8,mcp,n_duplicates,0,2026-06-26T14:49:13.471717+00:00
+titanic,8,mcp,total_missing,0,2026-06-26T14:49:13.471717+00:00
