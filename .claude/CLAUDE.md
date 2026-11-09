@@ -22,6 +22,7 @@ Este projeto implementa um protótipo experimental para comparar duas abordagens
 - src/servers/data_cleaner: servidor MCP de limpeza de dados
 - src/servers/feature_engineer: servidor MCP de engenharia de variáveis
 - src/orchestrator: cliente MCP e grafo LangGraph
+- configs: servidores MCP (mcp_servers.json) e planos declarativos do orquestrador (pipelines/)
 - src/baseline: implementação stateless acoplada
 - src/experiments: scripts experimentais
 - tests/unit: testes unitários

@@ -1,0 +1,13 @@
+{
+  "name": "preprocessamento-padrao",
+  "description": "Fluxo do experimento: perfil -> duplicatas -> imputação -> validação -> revisão humana -> normalização -> codificação. Mesmas ferramentas, argumentos e nomes de arquivo do baseline.",
+  "steps": [
+    {"id": "inspect_dataset", "tool": "profile_dataset"},
+    {"id": "clean_duplicates", "tool": "remove_duplicates", "output": "01_deduplicated.csv"},
+    {"id": "impute_missing", "tool": "impute_missing_values", "args": {"strategy": "mean"}, "output": "02_imputed.csv"},
+    {"id": "validate_missing", "tool": "validate_missing_values"},
+    {"id": "human_review", "type": "human_review"},
+    {"id": "normalize_features", "tool": "normalize_numeric_columns", "args": {"method": "minmax"}, "output": "03_normalized.csv"},
+    {"id": "encode_features", "tool": "encode_categorical_columns", "output": "04_encoded.csv"}
+  ]
+}

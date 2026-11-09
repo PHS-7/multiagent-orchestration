@@ -74,6 +74,35 @@ downstream. O dataset original **nunca** é sobrescrito.
 Fluxo funcional comum: profile → remove_duplicates → impute → validate →
 (HITL) → normalize → encode → finalize.
 
+### 4.1 Orquestrador guiado por plano (cenário `mcp`)
+
+O orquestrador não contém nomes de ferramentas nem de servidores:
+
+- **servidores**: lidos de `configs/mcp_servers.json` (esquema `mcpServers`,
+  o mesmo do `.mcp.json`; `"python"` = interpretador corrente);
+- **ferramentas**: descobertas em tempo de execução via `tools/list`
+  (`src/orchestrator/registry.py`);
+- **etapas**: plano declarativo em JSON (`configs/pipelines/default.json`),
+  validado contra as ferramentas descobertas antes de qualquer execução
+  (`src/orchestrator/plan.py`);
+- **contrato de ferramentas de dataset**: quem declara `input_path` recebe o
+  dataset corrente; quem declara `output_path` gera um novo dataset, que passa
+  a ser o corrente. O plano não informa esses dois parâmetros.
+
+Grafo LangGraph: `validate_plan → execute_step (por passo) → human_review
+(onde o plano indicar) → finalize`. O plano padrão reproduz exatamente as
+ferramentas, argumentos e nomes de arquivo do baseline — as saídas finais dos
+dois cenários são idênticas byte a byte.
+
+Usar outro plano: `poetry run python -m src.experiments.run_all --dataset
+titanic --seed 42 --plan configs/pipelines/<plano>.json`.
+
+Consequência para as tarefas de mudança: trocar parâmetros, reordenar etapas
+ou acrescentar uma ferramenta/servidor que siga o contrato altera apenas
+`configs/` (e o servidor novo), não `src/orchestrator/`. Isso é verificado em
+`tests/integration/test_langgraph_orchestrator.py` (servidor de terceiros em
+`tests/fixtures/extra_mcp_server.py` incluído só por configuração).
+
 ## 5. Diretórios
 
 ```

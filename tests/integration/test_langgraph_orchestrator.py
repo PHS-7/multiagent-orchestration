@@ -1,7 +1,6 @@
 import ast
 import asyncio
 import json
-import os
 import tempfile
 from pathlib import Path
 
@@ -11,9 +10,16 @@ import pytest
 from src.orchestrator import graph as graph_module
 from src.orchestrator.checkpoints import SqliteStateStore
 from src.orchestrator.graph import run_orchestrator
-from src.orchestrator.mcp_client import MCPToolClient, python_module_server
+from src.orchestrator.plan import load_plan, plan_from_dict
+from src.orchestrator.registry import connect_clients, load_server_configs
+from src.servers.data_cleaner import server as data_cleaner_server
+from src.servers.feature_engineer import server as feature_engineer_server
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+SERVERS_PATH = REPO_ROOT / "configs" / "mcp_servers.json"
+DEFAULT_PLAN_PATH = REPO_ROOT / "configs" / "pipelines" / "default.json"
+EXTRA_SERVER = REPO_ROOT / "tests" / "fixtures" / "extra_mcp_server.py"
+ORCHESTRATOR_DIR = REPO_ROOT / "src" / "orchestrator"
 
 DATA_CLEANER_TOOLS = {
     "profile_dataset",
@@ -23,16 +29,12 @@ DATA_CLEANER_TOOLS = {
 }
 
 
-def _config(name: str, module: str):
-    return python_module_server(name, module, cwd=str(REPO_ROOT), env=dict(os.environ))
+def _server_configs(path: Path = SERVERS_PATH):
+    return load_server_configs(path, cwd=REPO_ROOT)
 
 
-def _dc_config():
-    return _config("data-cleaner", "src.servers.data_cleaner.server")
-
-
-def _fe_config():
-    return _config("feature-engineer", "src.servers.feature_engineer.server")
+def _default_plan():
+    return load_plan(DEFAULT_PLAN_PATH)
 
 
 def _sample_df() -> pd.DataFrame:
@@ -40,6 +42,12 @@ def _sample_df() -> pd.DataFrame:
     return pd.DataFrame(
         {"age": [20.0, 20.0, None, 40.0], "city": ["sp", "sp", "rj", "mg"]}
     )
+
+
+def _write_sample(workdir: Path) -> Path:
+    csv = workdir / "in.csv"
+    _sample_df().to_csv(csv, index=False)
+    return csv
 
 
 def _imported_modules(module) -> set[str]:
@@ -53,44 +61,51 @@ def _imported_modules(module) -> set[str]:
     return names
 
 
+async def _run_once(plan, *, csv=None, human_decision="approve", configs=None):
+    workdir = Path(tempfile.mkdtemp())
+    csv = csv or _write_sample(workdir)
+    async with connect_clients(configs or _server_configs()) as clients:
+        return await run_orchestrator(
+            clients, str(csv), str(workdir / "out"), plan=plan,
+            human_decision=human_decision, thread_id="run",
+        )
+
+
 async def _approve_runs():
     workdir = Path(tempfile.mkdtemp())
-    csv = workdir / "in.csv"
-    _sample_df().to_csv(csv, index=False)
+    csv = _write_sample(workdir)
     store = SqliteStateStore(workdir / "checkpoints.sqlite")
-    async with (
-        MCPToolClient(_dc_config()) as dc,
-        MCPToolClient(_fe_config()) as fe,
-    ):
+    plan = _default_plan()
+    async with connect_clients(_server_configs()) as clients:
         first = await run_orchestrator(
-            dc, str(csv), str(workdir / "out1"), fe_client=fe,
+            clients, str(csv), str(workdir / "out1"), plan=plan,
             human_decision="approve", thread_id="run-1", state_store=store,
         )
         second = await run_orchestrator(
-            dc, str(csv), str(workdir / "out2"), fe_client=fe,
+            clients, str(csv), str(workdir / "out2"), plan=plan,
             human_decision="approve", thread_id="run-2",
         )
     return {"first": first, "second": second, "store": store, "input": csv}
 
 
-async def _reject_run():
-    workdir = Path(tempfile.mkdtemp())
-    csv = workdir / "in.csv"
-    _sample_df().to_csv(csv, index=False)
-    async with MCPToolClient(_dc_config()) as dc:
-        return await run_orchestrator(
-            dc, str(csv), str(workdir / "out"), human_decision="reject",
-            thread_id="rej",
-        )
-
-
 async def _error_run():
     workdir = Path(tempfile.mkdtemp())
     missing = workdir / "does_not_exist.csv"  # nunca criado
-    async with MCPToolClient(_dc_config()) as dc:
-        return await run_orchestrator(
-            dc, str(missing), str(workdir / "out"), thread_id="err",
-        )
+    return await _run_once(_default_plan(), csv=missing)
+
+
+async def _extension_run(tmp_path: Path):
+    """Acrescenta um servidor e um passo SÓ por configuração (sem tocar no código)."""
+    servers = json.loads(SERVERS_PATH.read_text(encoding="utf-8"))
+    servers["mcpServers"]["extra"] = {"command": "python", "args": [str(EXTRA_SERVER)]}
+    servers_path = tmp_path / "servers.json"
+    servers_path.write_text(json.dumps(servers), encoding="utf-8")
+
+    plan = json.loads(DEFAULT_PLAN_PATH.read_text(encoding="utf-8"))
+    plan["steps"].insert(
+        1, {"id": "drop_city", "tool": "drop_columns", "args": {"columns": ["city"]}}
+    )
+    return await _run_once(plan_from_dict(plan), configs=_server_configs(servers_path))
 
 
 @pytest.fixture(scope="module")
@@ -100,7 +115,7 @@ def approve_runs():
 
 @pytest.fixture(scope="module")
 def reject_result():
-    return asyncio.run(_reject_run())
+    return asyncio.run(_run_once(_default_plan(), human_decision="reject"))
 
 
 @pytest.fixture(scope="module")
@@ -142,9 +157,10 @@ def test_human_review_approve_continues(approve_runs):
 def test_human_review_reject_stops_flow(reject_result):
     assert reject_result["status"] == "rejected_by_human"
     assert "human_review" in reject_result["operations"]
-    # após rejeição, etapas de Feature Engineer não executam
+    # após rejeição, etapas de Feature Engineer não executam (embora disponíveis)
     assert "normalize_numeric_columns" not in reject_result["operations"]
     assert "encode_categorical_columns" not in reject_result["operations"]
+    assert "feature-engineer/normalize_numeric_columns" in reject_result["available_tools"]
 
 
 # 6. erros de ferramenta MCP são registrados no estado
@@ -185,3 +201,65 @@ def test_state_checkpoints_persisted_to_sqlite(approve_runs):
     latest = store.load_latest("run-1")
     assert latest is not None
     assert latest["status"] == "completed"
+    assert latest["step_index"] == len(latest["plan"])  # plano executado até o fim
+
+
+# --------------------------------------------- desacoplamento e extensibilidade
+
+
+# 10. as ferramentas executadas vêm da descoberta dinâmica (tools/list)
+def test_tools_are_discovered_dynamically(approve_runs):
+    available = set(approve_runs["first"]["available_tools"])
+    assert {f"data-cleaner/{tool}" for tool in DATA_CLEANER_TOOLS} <= available
+    assert "feature-engineer/encode_categorical_columns" in available
+
+
+# 11. plano inválido falha na validação, antes de executar qualquer ferramenta
+def test_invalid_plan_fails_before_any_tool_runs():
+    plan = plan_from_dict(
+        {
+            "steps": [
+                {"tool": "profile_dataset"},
+                {"tool": "does_not_exist"},
+                {"tool": "normalize_numeric_columns", "args": {"metod": "zscore"}},
+            ]
+        }
+    )
+    state = asyncio.run(_run_once(plan))
+    assert state["status"] == "failed"
+    assert state["reports"] == []
+    assert state["operations"] == ["validate_plan", "finalize"]
+    errors = " ".join(state["errors"])
+    assert "does_not_exist" in errors
+    assert "metod" in errors
+
+
+# 12. novo servidor + nova ferramenta entram apenas por configuração
+def test_new_server_and_tool_added_without_orchestrator_changes(tmp_path):
+    state = asyncio.run(_extension_run(tmp_path))
+    assert state["status"] == "completed", state["errors"]
+    assert "extra/drop_columns" in state["available_tools"]
+    assert state["operations"].index("drop_columns") < state["operations"].index(
+        "remove_duplicates"
+    )
+    final = pd.read_csv(state["final_dataset_path"])
+    assert not any(column.startswith("city") for column in final.columns)
+
+
+# 13. o código do orquestrador não referencia ferramentas nem servidores concretos
+def test_orchestrator_code_has_no_concrete_tool_or_server_names():
+    concrete = {
+        tool.__name__
+        for server in (data_cleaner_server, feature_engineer_server)
+        for tool in server._TOOLS
+    }
+    concrete |= {"data-cleaner", "feature-engineer", "data_cleaner", "feature_engineer"}
+    for source in sorted(ORCHESTRATOR_DIR.glob("*.py")):
+        tree = ast.parse(source.read_text(encoding="utf-8"))
+        literals = [
+            node.value
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Constant) and isinstance(node.value, str)
+        ]
+        found = {name for name in concrete for text in literals if name in text}
+        assert not found, f"{source.name} referencia {sorted(found)}"

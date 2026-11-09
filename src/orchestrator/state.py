@@ -4,6 +4,10 @@ O estado é stateful e acumulativo: ``operations``, ``reports`` e ``errors`` usa
 o reducer ``operator.add``, de modo que cada nó devolve apenas o incremento e o
 LangGraph concatena ao histórico. Os demais campos seguem a semântica padrão
 (último valor vence).
+
+O plano declarativo (``plan``) viaja no estado como lista de dicts simples e
+``step_index`` aponta o próximo passo a executar — assim o progresso do
+pipeline fica registrado em cada checkpoint.
 """
 
 import operator
@@ -26,6 +30,10 @@ class PreprocessingState(TypedDict, total=False):
 
     input_path: str
     output_dir: str
+    plan_name: str
+    plan: list[dict[str, Any]]
+    step_index: int
+    available_tools: list[str]
     current_dataset_path: str
     final_dataset_path: str | None
     operations: Annotated[list[str], operator.add]
@@ -40,6 +48,8 @@ def initial_state(
     input_path: str,
     output_dir: str,
     *,
+    plan: list[dict[str, Any]] | None = None,
+    plan_name: str = "",
     human_decision: str = APPROVE,
     human_approval_required: bool = True,
 ) -> PreprocessingState:
@@ -47,6 +57,10 @@ def initial_state(
     return {
         "input_path": str(input_path),
         "output_dir": str(output_dir),
+        "plan_name": plan_name,
+        "plan": list(plan or []),
+        "step_index": 0,
+        "available_tools": [],
         "current_dataset_path": str(input_path),
         "final_dataset_path": None,
         "operations": [],

@@ -34,7 +34,7 @@ from src.experiments.evaluate_downstream import (
 )
 from src.experiments.generate_noise import generate_noise
 from src.experiments.run_baseline import run_baseline
-from src.experiments.run_mcp_architecture import run_mcp
+from src.experiments.run_mcp_architecture import DEFAULT_PLAN_PATH, run_mcp
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -117,6 +117,7 @@ def run_all(
     human_decision: str = "approve",
     overwrite: bool = False,
     reuse_existing_noisy: bool = False,
+    plan_path: str | Path = DEFAULT_PLAN_PATH,
 ) -> dict[str, Any]:
     """Executa o pipeline experimental completo e devolve o relatório agregado.
 
@@ -127,6 +128,9 @@ def run_all(
     ``reuse_existing_noisy``: se ``True`` e o dataset ruidoso desta seed já
     existir, reaproveita-o em vez de regenerá-lo (mantém o insumo idêntico
     entre repetições e poupa tempo).
+
+    ``plan_path``: plano declarativo executado pelo orquestrador MCP (padrão:
+    ``configs/pipelines/default.json``). O baseline não usa plano.
     """
     raw_input = Path(input_path)
     if not raw_input.is_file():
@@ -181,6 +185,7 @@ def run_all(
         dataset=dataset,
         seed=seed,
         human_decision=human_decision,
+        plan_path=plan_path,
     )
 
     data_metrics = collect_data_metrics(
@@ -376,6 +381,11 @@ def main(argv: list[str] | None = None) -> None:
         action="store_true",
         help="reaproveita o dataset ruidoso já gerado para esta seed, se existir",
     )
+    parser.add_argument(
+        "--plan",
+        default=str(DEFAULT_PLAN_PATH),
+        help="plano declarativo (JSON) do orquestrador MCP",
+    )
     args = parser.parse_args(argv)
 
     if args.rebuild:
@@ -408,6 +418,7 @@ def main(argv: list[str] | None = None) -> None:
         output_root=args.output_dir,
         overwrite=args.overwrite,
         reuse_existing_noisy=args.reuse_existing_noisy,
+        plan_path=args.plan,
     )
     print(
         json.dumps(

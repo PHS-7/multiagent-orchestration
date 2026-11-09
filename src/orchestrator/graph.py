@@ -1,19 +1,30 @@
 """Orquestrador stateful da arquitetura proposta (LangGraph).
 
-Este grafo executa o fluxo de pré-processamento chamando ferramentas
-EXCLUSIVAMENTE pelo cliente MCP (:mod:`src.orchestrator.mcp_client`). Ele não
-importa nada de ``src.servers`` — a separação entre orquestração (aqui) e
-execução (nos servidores MCP) é o ponto central do experimento.
+O grafo é genérico: executa um plano declarativo (:mod:`src.orchestrator.plan`)
+sobre ferramentas descobertas dinamicamente nos servidores MCP conectados
+(:mod:`src.orchestrator.registry`). Nenhum nome de ferramenta ou de servidor
+aparece neste módulo — adicionar, substituir ou reordenar etapas é feito no
+plano e na configuração de servidores, sem alterar o orquestrador. Ele também
+não importa nada de ``src.servers``: toda chamada passa pelo cliente MCP.
 
-Fluxo: inspect_dataset -> clean_duplicates -> impute_missing -> validate_missing
--> human_review -> (approve) normalize_features -> encode_features -> finalize
--> END; em reject ou falha, human_review encaminha direto para finalize.
+Fluxo::
 
-Determinístico e sem LLM: o ponto HITL é simulado pela decisão ``human_decision``
-no estado. Erros das ferramentas MCP são capturados, registrados em ``errors`` e
-refletidos em ``status`` (sem ocultação).
+    START -> validate_plan -> execute_step (repetido por passo do plano)
+          -> human_review (onde o plano indicar) -> ... -> finalize -> END
+
+- ``validate_plan``: confere o plano contra o catálogo descoberto; um plano
+  inválido falha antes de qualquer ferramenta ser executada;
+- ``execute_step``: executa o passo ``step_index`` via cliente MCP, injetando
+  ``input_path``/``output_path`` conforme o contrato de ferramentas de dataset;
+- ``human_review``: ponto HITL, simulado pela decisão ``human_decision`` no
+  estado (aprovação segue o plano; rejeição encerra de forma controlada);
+- ``finalize``: agrega o resultado e define ``final_dataset_path``.
+
+Determinístico e sem LLM. Erros das ferramentas MCP são capturados,
+registrados em ``errors`` e refletidos em ``status`` (sem ocultação).
 """
 
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +32,8 @@ from langgraph.graph import END, START, StateGraph
 
 from src.orchestrator.checkpoints import build_checkpointer
 from src.orchestrator.mcp_client import MCPClientError, MCPToolClient
+from src.orchestrator.plan import STEP_HUMAN_REVIEW, PipelinePlan, validate_plan
+from src.orchestrator.registry import INPUT_PARAM, OUTPUT_PARAM, ToolRegistry
 from src.orchestrator.state import (
     APPROVE,
     PENDING,
@@ -33,9 +46,14 @@ from src.orchestrator.state import (
     initial_state,
 )
 
+NODE_VALIDATE = "validate_plan"
+NODE_EXECUTE = "execute_step"
+NODE_REVIEW = "human_review"
+NODE_FINALIZE = "finalize"
 
-def _failed(state: PreprocessingState) -> bool:
-    return state.get("status") == STATUS_FAILED
+# Super-passos além dos passos do plano (validate_plan, finalize e folga), para
+# que planos longos não esbarrem no recursion_limit padrão do LangGraph.
+_RECURSION_MARGIN = 10
 
 
 async def _safe_tool_call(
@@ -49,205 +67,144 @@ async def _safe_tool_call(
 
 
 class PreprocessingOrchestrator:
-    """Constrói e executa o grafo LangGraph sobre clientes MCP conectados."""
+    """Constrói o grafo LangGraph que executa um plano sobre ferramentas MCP."""
 
-    def __init__(
-        self,
-        dc_client: MCPToolClient,
-        fe_client: MCPToolClient | None = None,
-        *,
-        normalize_method: str = "minmax",
-    ) -> None:
-        self._dc = dc_client
-        self._fe = fe_client
-        self._normalize_method = normalize_method
+    def __init__(self, registry: ToolRegistry, plan: PipelinePlan) -> None:
+        self._registry = registry
+        self._plan = plan
 
     def build(self, *, checkpointer: Any = None) -> Any:
         """Monta e compila o grafo com checkpointer (stateful)."""
         graph = StateGraph(PreprocessingState)
-        graph.add_node("inspect_dataset", self._inspect_dataset)
-        graph.add_node("clean_duplicates", self._clean_duplicates)
-        graph.add_node("impute_missing", self._impute_missing)
-        graph.add_node("validate_missing", self._validate_missing)
-        graph.add_node("human_review", self._human_review)
-        graph.add_node("normalize_features", self._normalize_features)
-        graph.add_node("encode_features", self._encode_features)
-        graph.add_node("finalize", self._finalize)
+        graph.add_node(NODE_VALIDATE, self._validate_plan)
+        graph.add_node(NODE_EXECUTE, self._execute_step)
+        graph.add_node(NODE_REVIEW, self._human_review)
+        graph.add_node(NODE_FINALIZE, self._finalize)
 
-        graph.add_edge(START, "inspect_dataset")
-        graph.add_edge("inspect_dataset", "clean_duplicates")
-        graph.add_edge("clean_duplicates", "impute_missing")
-        graph.add_edge("impute_missing", "validate_missing")
-        graph.add_edge("validate_missing", "human_review")
-        graph.add_conditional_edges(
-            "human_review",
-            self._route_after_review,
-            {"normalize_features": "normalize_features", "finalize": "finalize"},
-        )
-        graph.add_edge("normalize_features", "encode_features")
-        graph.add_edge("encode_features", "finalize")
-        graph.add_edge("finalize", END)
+        routes = {node: node for node in (NODE_EXECUTE, NODE_REVIEW, NODE_FINALIZE)}
+        graph.add_edge(START, NODE_VALIDATE)
+        for node in (NODE_VALIDATE, NODE_EXECUTE, NODE_REVIEW):
+            graph.add_conditional_edges(node, self._route, routes)
+        graph.add_edge(NODE_FINALIZE, END)
         return graph.compile(checkpointer=checkpointer or build_checkpointer())
 
-    # ----------------------------------------------------------------- nós
+    # ------------------------------------------------------------- roteamento
 
-    async def _inspect_dataset(self, state: PreprocessingState) -> dict[str, Any]:
-        report, error = await _safe_tool_call(
-            self._dc, "profile_dataset", {"input_path": state["input_path"]}
-        )
-        if error:
-            return {"errors": [f"inspect_dataset: {error}"], "status": STATUS_FAILED}
-        return {"operations": ["profile_dataset"], "reports": [report]}
+    def _route(self, state: PreprocessingState) -> str:
+        """Próximo nó: encerra em falha/rejeição/fim do plano; senão o passo."""
+        if state.get("status") in (STATUS_FAILED, STATUS_REJECTED):
+            return NODE_FINALIZE
+        plan = state.get("plan", [])
+        index = state.get("step_index", 0)
+        if index >= len(plan):
+            return NODE_FINALIZE
+        if plan[index]["type"] == STEP_HUMAN_REVIEW:
+            return NODE_REVIEW
+        return NODE_EXECUTE
 
-    async def _clean_duplicates(self, state: PreprocessingState) -> dict[str, Any]:
-        if _failed(state):
-            return {}
-        output = str(Path(state["output_dir"]) / "01_deduplicated.csv")
-        report, error = await _safe_tool_call(
-            self._dc,
-            "remove_duplicates",
-            {"input_path": state["current_dataset_path"], "output_path": output},
-        )
-        if error:
-            return {"errors": [f"clean_duplicates: {error}"], "status": STATUS_FAILED}
-        return {
-            "current_dataset_path": output,
-            "operations": ["remove_duplicates"],
-            "reports": [report],
+    # ------------------------------------------------------------------- nós
+
+    async def _validate_plan(self, state: PreprocessingState) -> dict[str, Any]:
+        update: dict[str, Any] = {
+            "operations": [NODE_VALIDATE],
+            "available_tools": self._registry.qualified_names(),
         }
+        errors = validate_plan(self._plan, self._registry)
+        if errors:
+            update["errors"] = [f"{NODE_VALIDATE}: {error}" for error in errors]
+            update["status"] = STATUS_FAILED
+        return update
 
-    async def _impute_missing(self, state: PreprocessingState) -> dict[str, Any]:
-        if _failed(state):
-            return {}
-        output = str(Path(state["output_dir"]) / "02_imputed.csv")
-        report, error = await _safe_tool_call(
-            self._dc,
-            "impute_missing_values",
-            {"input_path": state["current_dataset_path"], "output_path": output},
-        )
-        if error:
-            return {"errors": [f"impute_missing: {error}"], "status": STATUS_FAILED}
-        return {
-            "current_dataset_path": output,
-            "operations": ["impute_missing_values"],
-            "reports": [report],
-        }
+    async def _execute_step(self, state: PreprocessingState) -> dict[str, Any]:
+        index = state["step_index"]
+        step = state["plan"][index]
+        binding = self._registry.resolve(step["tool"], step["server"])
 
-    async def _validate_missing(self, state: PreprocessingState) -> dict[str, Any]:
-        if _failed(state):
-            return {}
-        report, error = await _safe_tool_call(
-            self._dc,
-            "validate_missing_values",
-            {"input_path": state["current_dataset_path"]},
-        )
+        arguments = dict(step["args"])
+        output: str | None = None
+        if binding.consumes_dataset:
+            arguments[INPUT_PARAM] = state["current_dataset_path"]
+        if binding.produces_dataset:
+            filename = step["output"] or f"{index + 1:02d}_{step['id']}.csv"
+            output = str(Path(state["output_dir"]) / filename)
+            arguments[OUTPUT_PARAM] = output
+
+        report, error = await _safe_tool_call(binding.client, binding.name, arguments)
+        update: dict[str, Any] = {"step_index": index + 1}
         if error:
-            return {"errors": [f"validate_missing: {error}"], "status": STATUS_FAILED}
-        return {"operations": ["validate_missing_values"], "reports": [report]}
+            update["errors"] = [f"{step['id']}: {error}"]
+            update["status"] = STATUS_FAILED
+            return update
+        update["operations"] = [binding.name]
+        update["reports"] = [report]
+        if output is not None:
+            update["current_dataset_path"] = output
+        return update
 
     async def _human_review(self, state: PreprocessingState) -> dict[str, Any]:
         """Ponto HITL simulado: decide pela ``human_decision`` no estado."""
-        if _failed(state):
-            return {}
+        index = state["step_index"]
+        update: dict[str, Any] = {
+            "operations": [state["plan"][index]["id"]],
+            "human_approval_required": False,
+            "step_index": index + 1,
+        }
         if state.get("human_decision", PENDING) == REJECT:
-            return {
-                "operations": ["human_review"],
-                "human_approval_required": False,
-                "status": STATUS_REJECTED,
-            }
-        return {"operations": ["human_review"], "human_approval_required": False}
-
-    def _route_after_review(self, state: PreprocessingState) -> str:
-        if state.get("status") in (STATUS_FAILED, STATUS_REJECTED):
-            return "finalize"
-        return "normalize_features"
-
-    async def _normalize_features(self, state: PreprocessingState) -> dict[str, Any]:
-        if _failed(state):
-            return {}
-        if self._fe is None:
-            return {"operations": ["normalize_features:skipped"]}
-        output = str(Path(state["output_dir"]) / "03_normalized.csv")
-        report, error = await _safe_tool_call(
-            self._fe,
-            "normalize_numeric_columns",
-            {
-                "input_path": state["current_dataset_path"],
-                "output_path": output,
-                "method": self._normalize_method,
-            },
-        )
-        if error:
-            return {"errors": [f"normalize_features: {error}"], "status": STATUS_FAILED}
-        return {
-            "current_dataset_path": output,
-            "operations": ["normalize_numeric_columns"],
-            "reports": [report],
-        }
-
-    async def _encode_features(self, state: PreprocessingState) -> dict[str, Any]:
-        if _failed(state):
-            return {}
-        if self._fe is None:
-            return {"operations": ["encode_features:skipped"]}
-        output = str(Path(state["output_dir"]) / "04_encoded.csv")
-        report, error = await _safe_tool_call(
-            self._fe,
-            "encode_categorical_columns",
-            {"input_path": state["current_dataset_path"], "output_path": output},
-        )
-        if error:
-            return {"errors": [f"encode_features: {error}"], "status": STATUS_FAILED}
-        return {
-            "current_dataset_path": output,
-            "operations": ["encode_categorical_columns"],
-            "reports": [report],
-        }
+            update["status"] = STATUS_REJECTED
+        return update
 
     async def _finalize(self, state: PreprocessingState) -> dict[str, Any]:
         """Agrega o resultado e define ``final_dataset_path``."""
         status = state.get("status", STATUS_RUNNING)
         if status == STATUS_FAILED:
-            return {"operations": ["finalize"]}
+            return {"operations": [NODE_FINALIZE]}
         if status == STATUS_REJECTED:
             return {
-                "operations": ["finalize"],
+                "operations": [NODE_FINALIZE],
                 "final_dataset_path": state["current_dataset_path"],
             }
         return {
-            "operations": ["finalize"],
+            "operations": [NODE_FINALIZE],
             "final_dataset_path": state["current_dataset_path"],
             "status": STATUS_COMPLETED,
         }
 
 
 async def run_orchestrator(
-    dc_client: MCPToolClient,
+    clients: Sequence[MCPToolClient],
     input_path: str,
     output_dir: str,
     *,
-    fe_client: MCPToolClient | None = None,
+    plan: PipelinePlan,
     human_decision: str = APPROVE,
-    normalize_method: str = "minmax",
     thread_id: str = "default",
     state_store: Any = None,
 ) -> dict[str, Any]:
-    """Executa o grafo e devolve o estado final (relatório agregado).
+    """Descobre as ferramentas, executa o plano e devolve o estado final.
 
-    Cria ``output_dir`` se necessário (artefatos intermediários vão para lá; o
-    dataset original nunca é sobrescrito). Se ``state_store`` for fornecido, os
-    snapshots de checkpoint do grafo são persistidos em SQLite.
+    ``clients`` são clientes MCP já conectados (qualquer quantidade de
+    servidores). Cria ``output_dir`` se necessário (artefatos intermediários
+    vão para lá; o dataset original nunca é sobrescrito). Se ``state_store``
+    for fornecido, os snapshots de checkpoint do grafo são persistidos em
+    SQLite.
     """
     output_path = Path(output_dir)
     output_path.mkdir(parents=True, exist_ok=True)
 
-    orchestrator = PreprocessingOrchestrator(
-        dc_client, fe_client, normalize_method=normalize_method
-    )
-    app = orchestrator.build()
-    config = {"configurable": {"thread_id": thread_id}}
+    registry = await ToolRegistry.discover(clients)
+    app = PreprocessingOrchestrator(registry, plan).build()
+    config = {
+        "configurable": {"thread_id": thread_id},
+        "recursion_limit": len(plan.steps) + _RECURSION_MARGIN,
+    }
     final_state = await app.ainvoke(
-        initial_state(input_path, str(output_path), human_decision=human_decision),
+        initial_state(
+            input_path,
+            str(output_path),
+            plan=plan.to_state(),
+            plan_name=plan.name,
+            human_decision=human_decision,
+        ),
         config,
     )
 
