@@ -1,9 +1,9 @@
 dataset,seed,scenario,task,metric,value,timestamp_utc
-titanic,10,baseline,classification,accuracy,0.7937219730941704,2026-11-14T22:25:43.135496+00:00
-titanic,10,baseline,classification,precision,0.7918874847125968,2026-11-14T22:25:43.135496+00:00
-titanic,10,baseline,classification,recall,0.7937219730941704,2026-11-14T22:25:43.135496+00:00
-titanic,10,baseline,classification,f1,0.7922041786621181,2026-11-14T22:25:43.135496+00:00
-titanic,10,mcp,classification,accuracy,0.7937219730941704,2026-11-14T22:25:43.135496+00:00
-titanic,10,mcp,classification,precision,0.7918874847125968,2026-11-14T22:25:43.135496+00:00
-titanic,10,mcp,classification,recall,0.7937219730941704,2026-11-14T22:25:43.135496+00:00
-titanic,10,mcp,classification,f1,0.7922041786621181,2026-11-14T22:25:43.135496+00:00
+titanic,10,baseline,classification,accuracy,0.7937219730941704,2026-11-14T22:34:22.994643+00:00
+titanic,10,baseline,classification,precision,0.7918874847125968,2026-11-14T22:34:22.994643+00:00
+titanic,10,baseline,classification,recall,0.7937219730941704,2026-11-14T22:34:22.994643+00:00
+titanic,10,baseline,classification,f1,0.7922041786621181,2026-11-14T22:34:22.994643+00:00
+titanic,10,mcp,classification,accuracy,0.7937219730941704,2026-11-14T22:34:22.994643+00:00
+titanic,10,mcp,classification,precision,0.7918874847125968,2026-11-14T22:34:22.994643+00:00
+titanic,10,mcp,classification,recall,0.7937219730941704,2026-11-14T22:34:22.994643+00:00
+titanic,10,mcp,classification,f1,0.7922041786621181,2026-11-14T22:34:22.994643+00:00

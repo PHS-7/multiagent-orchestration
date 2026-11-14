@@ -1,0 +1,7 @@
+scenario,dataset,seed,paused,process_restarted,checkpoints_at_pause,checkpoints_final,operations_before_pause,operations_after_resume,operations_reexecuted,artifacts_before_pause_preserved,final_status,human_decision,review_logged,tool_reports,tool_reports_with_timestamp,output_equals_reference,output_sha256
+G0_referencia,titanic,42,False,False,,11,,,0,,completed,approve,True,6,6,True,18b9ed4014d50adc40a1a1a7e6520db6a668048684e453b67bf2c581cd6522b9
+G1_pausa_aprovacao,titanic,42,True,True,7,11,5,4,0,True,completed,approve,True,6,6,True,18b9ed4014d50adc40a1a1a7e6520db6a668048684e453b67bf2c581cd6522b9
+G2_pausa_rejeicao,titanic,42,True,True,7,9,5,2,0,True,rejected_by_human,reject,True,4,4,False,904010ab050fc3eb15569641aa58f00b3a5cad668ddcc25ac19f64b00542d3fa
+G0_referencia,california,42,False,False,,11,,,0,,completed,approve,True,6,6,True,9a6fca72cb9d50198fb24d02fa7e5548736677e3a50a65ced0c93ef01977bb3e
+G1_pausa_aprovacao,california,42,True,True,7,11,5,4,0,True,completed,approve,True,6,6,True,9a6fca72cb9d50198fb24d02fa7e5548736677e3a50a65ced0c93ef01977bb3e
+G2_pausa_rejeicao,california,42,True,True,7,9,5,2,0,True,rejected_by_human,reject,True,4,4,False,35a74fde52b44d08cc109381cbc110c4da29fea010e8d428d80f97752da10574

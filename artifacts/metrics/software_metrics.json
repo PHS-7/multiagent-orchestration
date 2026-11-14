@@ -10,7 +10,7 @@
   },
   "orchestrator_mcp": {
     "files": 7,
-    "loc": 1040,
+    "loc": 1039,
     "sloc": 686,
     "total_cc": 193,
     "avg_cc": 2.757142857142857,

@@ -1,12 +1,12 @@
 {
   "scenario": "change_impact",
-  "timestamp_utc": "2026-11-09T23:20:30.510971+00:00",
-  "base_commit": "d87950e947eb4ec336b3c091a1f047f8a9eaf8a8",
+  "timestamp_utc": "2026-11-14T22:38:11.440494+00:00",
+  "base_commit": "bdca2e4c20ac9417349260477018db52062db404",
   "working_tree_clean": false,
   "original_outputs_equivalent": true,
   "original_sha256": {
-    "baseline": "c0b84250b9663ae0ae9c1f81a4a5d81f9af761e0dca164db59ba3955e17eff06",
-    "mcp": "c0b84250b9663ae0ae9c1f81a4a5d81f9af761e0dca164db59ba3955e17eff06"
+    "baseline": "cbed0ec4b9430c7fa199007e66af4da2ecab1c8fdeb7dc557493ea21a06de82e",
+    "mcp": "cbed0ec4b9430c7fa199007e66af4da2ecab1c8fdeb7dc557493ea21a06de82e"
   },
   "rows": [
     {
@@ -31,7 +31,7 @@
       "run_status": "success",
       "effect_observed": true,
       "expected_operation_found": true,
-      "output_sha256": "42b40d441bb51230fcdb6a7ccbfa10a22c03905de504c439a9a82220ceb9c778",
+      "output_sha256": "8780231c95e7932a1a3fb6560414f911ed183426d7647239ad44f5209b65da74",
       "operations": [
         "profile_dataset",
         "remove_duplicates",
@@ -57,8 +57,8 @@
       "delta_loc_tools": 68,
       "delta_loc_config": 7,
       "delta_loc_total": 75,
-      "cc_orchestrator_before": 167,
-      "cc_orchestrator_after": 167,
+      "cc_orchestrator_before": 193,
+      "cc_orchestrator_after": 193,
       "delta_cc_orchestrator": 0,
       "tool_refs_orchestrator_before": 0,
       "tool_refs_orchestrator_after": 0,
@@ -66,7 +66,7 @@
       "run_status": "completed",
       "effect_observed": true,
       "expected_operation_found": true,
-      "output_sha256": "42b40d441bb51230fcdb6a7ccbfa10a22c03905de504c439a9a82220ceb9c778",
+      "output_sha256": "8780231c95e7932a1a3fb6560414f911ed183426d7647239ad44f5209b65da74",
       "operations": [
         "validate_plan",
         "profile_dataset",
@@ -104,7 +104,7 @@
       "run_status": "success",
       "effect_observed": true,
       "expected_operation_found": true,
-      "output_sha256": "563b7934496331a25416e639e65d265ec7e78cf0c79ef5108179e5ef92671c10",
+      "output_sha256": "621a22617f065deeae6f7a23b7d4118298946513b12243d7371bf3b9f129a531",
       "operations": [
         "profile_dataset",
         "remove_duplicates",
@@ -131,8 +131,8 @@
       "delta_loc_tools": 41,
       "delta_loc_config": 1,
       "delta_loc_total": 42,
-      "cc_orchestrator_before": 167,
-      "cc_orchestrator_after": 167,
+      "cc_orchestrator_before": 193,
+      "cc_orchestrator_after": 193,
       "delta_cc_orchestrator": 0,
       "tool_refs_orchestrator_before": 0,
       "tool_refs_orchestrator_after": 0,
@@ -140,7 +140,7 @@
       "run_status": "completed",
       "effect_observed": true,
       "expected_operation_found": true,
-      "output_sha256": "563b7934496331a25416e639e65d265ec7e78cf0c79ef5108179e5ef92671c10",
+      "output_sha256": "621a22617f065deeae6f7a23b7d4118298946513b12243d7371bf3b9f129a531",
       "operations": [
         "validate_plan",
         "profile_dataset",
@@ -179,7 +179,7 @@
       "run_status": "success",
       "effect_observed": true,
       "expected_operation_found": true,
-      "output_sha256": "1d256916ca808de29a631d9a10e39e65a0fe889b8b52933ec82da3fe66a2b436",
+      "output_sha256": "2c30bd1016c291b6bc5c9d1537eb2403e72230648e6ce24fbf7c7ca262708166",
       "operations": [
         "profile_dataset",
         "remove_duplicates",
@@ -205,8 +205,8 @@
       "delta_loc_tools": 0,
       "delta_loc_config": 2,
       "delta_loc_total": 2,
-      "cc_orchestrator_before": 167,
-      "cc_orchestrator_after": 167,
+      "cc_orchestrator_before": 193,
+      "cc_orchestrator_after": 193,
       "delta_cc_orchestrator": 0,
       "tool_refs_orchestrator_before": 0,
       "tool_refs_orchestrator_after": 0,
@@ -214,7 +214,7 @@
       "run_status": "completed",
       "effect_observed": true,
       "expected_operation_found": true,
-      "output_sha256": "1d256916ca808de29a631d9a10e39e65a0fe889b8b52933ec82da3fe66a2b436",
+      "output_sha256": "2c30bd1016c291b6bc5c9d1537eb2403e72230648e6ce24fbf7c7ca262708166",
       "operations": [
         "validate_plan",
         "profile_dataset",

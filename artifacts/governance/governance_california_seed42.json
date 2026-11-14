@@ -1,0 +1,149 @@
+{
+  "experiment": "governance",
+  "dataset": "california",
+  "seed": 42,
+  "timestamp_utc": "2026-11-14T22:40:23.818737+00:00",
+  "plan_path": "/home/phs7/Desktop/personal-projects/TCC/multiagent-orchestration/configs/pipelines/default.json",
+  "tool_steps_before_review": 4,
+  "tool_steps_total": 6,
+  "scenarios": [
+    {
+      "scenario": "G0_referencia",
+      "paused": false,
+      "process_restarted": false,
+      "checkpoints_at_pause": null,
+      "checkpoints_final": 11,
+      "operations_before_pause": null,
+      "operations_after_resume": null,
+      "operations_reexecuted": 0,
+      "artifacts_before_pause_preserved": null,
+      "final_status": "completed",
+      "human_decision": "approve",
+      "review_logged": true,
+      "human_reviews": [
+        {
+          "step": "human_review",
+          "mode": "simulated",
+          "decision": "approve",
+          "timestamp": "2026-11-14T22:39:39.534737+00:00"
+        }
+      ],
+      "tool_reports": 6,
+      "tool_reports_with_timestamp": 6,
+      "output_equals_reference": true,
+      "output_sha256": "9a6fca72cb9d50198fb24d02fa7e5548736677e3a50a65ced0c93ef01977bb3e",
+      "operations": [
+        "validate_plan",
+        "profile_dataset",
+        "remove_duplicates",
+        "impute_missing_values",
+        "validate_missing_values",
+        "human_review",
+        "normalize_numeric_columns",
+        "encode_categorical_columns",
+        "finalize"
+      ],
+      "artifacts_final": [
+        "01_deduplicated.csv",
+        "02_imputed.csv",
+        "03_normalized.csv",
+        "04_encoded.csv"
+      ]
+    },
+    {
+      "scenario": "G1_pausa_aprovacao",
+      "paused": true,
+      "process_restarted": true,
+      "checkpoints_at_pause": 7,
+      "checkpoints_final": 11,
+      "operations_before_pause": 5,
+      "operations_after_resume": 4,
+      "operations_reexecuted": 0,
+      "artifacts_before_pause_preserved": true,
+      "final_status": "completed",
+      "human_decision": "approve",
+      "review_logged": true,
+      "human_reviews": [
+        {
+          "step": "human_review",
+          "mode": "interrupt",
+          "reviewer": "revisor-experimento",
+          "comment": "Dados imputados conferidos; pode prosseguir.",
+          "decision": "approve",
+          "timestamp": "2026-11-14T22:39:58.110256+00:00"
+        }
+      ],
+      "tool_reports": 6,
+      "tool_reports_with_timestamp": 6,
+      "output_equals_reference": true,
+      "output_sha256": "9a6fca72cb9d50198fb24d02fa7e5548736677e3a50a65ced0c93ef01977bb3e",
+      "operations": [
+        "validate_plan",
+        "profile_dataset",
+        "remove_duplicates",
+        "impute_missing_values",
+        "validate_missing_values",
+        "human_review",
+        "normalize_numeric_columns",
+        "encode_categorical_columns",
+        "finalize"
+      ],
+      "artifacts_final": [
+        "01_deduplicated.csv",
+        "02_imputed.csv",
+        "03_normalized.csv",
+        "04_encoded.csv"
+      ]
+    },
+    {
+      "scenario": "G2_pausa_rejeicao",
+      "paused": true,
+      "process_restarted": true,
+      "checkpoints_at_pause": 7,
+      "checkpoints_final": 9,
+      "operations_before_pause": 5,
+      "operations_after_resume": 2,
+      "operations_reexecuted": 0,
+      "artifacts_before_pause_preserved": true,
+      "final_status": "rejected_by_human",
+      "human_decision": "reject",
+      "review_logged": true,
+      "human_reviews": [
+        {
+          "step": "human_review",
+          "mode": "interrupt",
+          "reviewer": "revisor-experimento",
+          "comment": "Imputação por média inadequada; interromper.",
+          "decision": "reject",
+          "timestamp": "2026-11-14T22:40:16.812162+00:00"
+        }
+      ],
+      "tool_reports": 4,
+      "tool_reports_with_timestamp": 4,
+      "output_equals_reference": false,
+      "output_sha256": "35a74fde52b44d08cc109381cbc110c4da29fea010e8d428d80f97752da10574",
+      "operations": [
+        "validate_plan",
+        "profile_dataset",
+        "remove_duplicates",
+        "impute_missing_values",
+        "validate_missing_values",
+        "human_review",
+        "finalize"
+      ],
+      "artifacts_final": [
+        "01_deduplicated.csv",
+        "02_imputed.csv"
+      ]
+    }
+  ],
+  "baseline": {
+    "scenario": "baseline",
+    "supports_pause": false,
+    "persisted_state": false,
+    "operations_full_run": 6,
+    "operations_reexecuted_on_restart": 4,
+    "human_decision_logged": false,
+    "output_equals_reference": true
+  }
+}
