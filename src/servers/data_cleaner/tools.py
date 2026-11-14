@@ -18,7 +18,7 @@ from typing import Any
 import pandas as pd
 
 from src.common.audit import build_operation_report
-from src.common.dataset_io import read_csv, summarize_dataframe, write_csv
+from src.common.dataset_io import column_profile, read_csv, summarize_dataframe, write_csv
 from src.common.schemas import ValidationErrorReport
 
 _STRATEGIES = ("mean", "median", "mode", "constant")
@@ -41,6 +41,7 @@ def profile_dataset(input_path: str | Path) -> dict[str, Any]:
         **summary,
         "missing_fraction": missing_fraction,
         "n_duplicates": int(df.duplicated().sum()),
+        "column_profile": column_profile(df),
     }
     return build_operation_report(
         "profile_dataset",

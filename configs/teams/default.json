@@ -1,0 +1,10 @@
+{
+  "name": "equipe-padrao",
+  "description": "Limpeza, revisão humana e engenharia de variáveis. O supervisor ativa cada agente em ordem e só passa adiante quando o objetivo do agente é atingido.",
+  "max_attempts": 2,
+  "members": [
+    {"agent": "../agents/data_cleaner.json"},
+    {"type": "human_review", "id": "revisao_da_limpeza"},
+    {"agent": "../agents/feature_engineer.json"}
+  ]
+}

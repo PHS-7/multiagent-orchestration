@@ -49,11 +49,16 @@ from src.orchestrator.graph import run_orchestrator
 from src.orchestrator.plan import STEP_HUMAN_REVIEW, load_plan
 from src.orchestrator.registry import connect_clients, load_server_configs
 from src.orchestrator.state import APPROVE, PENDING, REJECT
+from src.orchestrator.supervisor import run_team
+from src.orchestrator.team import load_team
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SERVERS_PATH = REPO_ROOT / "configs" / "mcp_servers.json"
 DEFAULT_PLAN_PATH = REPO_ROOT / "configs" / "pipelines" / "default.json"
+DEFAULT_TEAM_PATH = REPO_ROOT / "configs" / "teams" / "default.json"
 DEFAULT_OUTPUT_DIR = REPO_ROOT / "artifacts" / "governance"
+MODE_PLAN = "plan"
+MODE_TEAM = "team"
 
 CHECKPOINT_DB = "langgraph_checkpoints.sqlite"
 PHASE_START = "phase_start.json"
@@ -65,6 +70,7 @@ DATASETS = {
 }
 
 CSV_COLUMNS = [
+    "mode",
     "scenario",
     "dataset",
     "seed",
@@ -75,6 +81,8 @@ CSV_COLUMNS = [
     "operations_before_pause",
     "operations_after_resume",
     "operations_reexecuted",
+    "decisions_before_pause",
+    "decisions_after_resume",
     "artifacts_before_pause_preserved",
     "final_status",
     "human_decision",
@@ -117,6 +125,8 @@ def _phase_report(state: dict[str, Any], workdir: Path, thread_id: str) -> dict[
         "operations": state.get("operations", []),
         "human_decision": state.get("human_decision"),
         "human_reviews": state.get("human_reviews", []),
+        "decisions": state.get("decisions", []),
+        "handoffs": state.get("handoffs", []),
         "interrupts": state.get("interrupts", []),
         "errors": state.get("errors", []),
         "final_dataset_path": state.get("final_dataset_path"),
@@ -138,11 +148,25 @@ async def _execute(
     input_path: str = "",
     human_decision: str = PENDING,
     resume: Any = None,
+    team_path: Path | None = None,
+    protected_columns: list[str] | None = None,
 ) -> dict[str, Any]:
-    plan = load_plan(plan_path)
     configs = load_server_configs(servers_path, cwd=REPO_ROOT)
     saver = SqliteCheckpointSaver(workdir / CHECKPOINT_DB)
     async with connect_clients(configs) as clients:
+        if team_path is not None:
+            return await run_team(
+                clients,
+                input_path,
+                str(workdir),
+                team=load_team(team_path),
+                context={"protected_columns": list(protected_columns or [])},
+                human_decision=human_decision,
+                thread_id=thread_id,
+                checkpointer=saver,
+                resume=resume,
+            )
+        plan = load_plan(plan_path)
         return await run_orchestrator(
             clients,
             input_path,
@@ -163,8 +187,14 @@ def start_run(
     human_decision: str = PENDING,
     plan_path: str | Path = DEFAULT_PLAN_PATH,
     servers_path: str | Path = DEFAULT_SERVERS_PATH,
+    team_path: str | Path | None = None,
+    protected_columns: list[str] | None = None,
 ) -> dict[str, Any]:
-    """Inicia a execução; com ``pending`` ela para no ponto de revisão humana."""
+    """Inicia a execução; com ``pending`` ela para no ponto de revisão humana.
+
+    Com ``team_path`` executa a equipe de agentes (supervisor); sem ele, o
+    plano declarativo.
+    """
     work = Path(workdir)
     work.mkdir(parents=True, exist_ok=True)
     state = asyncio.run(
@@ -175,6 +205,8 @@ def start_run(
             servers_path=Path(servers_path),
             input_path=str(input_path),
             human_decision=human_decision,
+            team_path=Path(team_path) if team_path else None,
+            protected_columns=protected_columns,
         )
     )
     report = _phase_report(state, work, thread_id)
@@ -191,6 +223,7 @@ def resume_run(
     comment: str = "",
     plan_path: str | Path = DEFAULT_PLAN_PATH,
     servers_path: str | Path = DEFAULT_SERVERS_PATH,
+    team_path: str | Path | None = None,
 ) -> dict[str, Any]:
     """Retoma, a partir do checkpoint em disco, uma execução pausada."""
     work = Path(workdir)
@@ -201,6 +234,7 @@ def resume_run(
             plan_path=Path(plan_path),
             servers_path=Path(servers_path),
             resume={"decision": decision, "reviewer": reviewer, "comment": comment},
+            team_path=Path(team_path) if team_path else None,
         )
     )
     report = _phase_report(state, work, thread_id)
@@ -272,6 +306,9 @@ def summarize_paused_scenario(
         "operations_after_resume": len(after),
         # Operações anteriores à pausa que voltaram a ser executadas.
         "operations_reexecuted": 0 if final[: len(before)] == before else len(before),
+        "decisions_before_pause": len(start.get("decisions", [])),
+        "decisions_after_resume": len(resume.get("decisions", []))
+        - len(start.get("decisions", [])),
         "artifacts_before_pause_preserved": preserved,
         "final_status": resume["status"],
         "human_decision": resume["human_decision"],
@@ -297,10 +334,16 @@ def run_experiment(
     output_dir: str | Path = DEFAULT_OUTPUT_DIR,
     plan_path: str | Path = DEFAULT_PLAN_PATH,
     servers_path: str | Path = DEFAULT_SERVERS_PATH,
+    team_path: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Roda G0, G1 e G2 e grava ``governance.{json,csv}`` em ``output_dir``."""
+    """Roda G0, G1 e G2 e grava ``governance.{json,csv}`` em ``output_dir``.
+
+    Com ``team_path`` os cenários usam a equipe de agentes e a pausa ocorre na
+    passagem de trabalho entre agentes; sem ele, usam o plano declarativo.
+    """
     out = Path(output_dir)
-    work_root = out / "work" / f"{dataset}_seed{seed}"
+    mode = MODE_TEAM if team_path else MODE_PLAN
+    work_root = out / "work" / f"{mode}_{dataset}_seed{seed}"
     if work_root.exists():
         shutil.rmtree(work_root)
     work_root.mkdir(parents=True)
@@ -308,6 +351,8 @@ def run_experiment(
     noisy = work_root / "noisy.csv"
     generate_noise(input_path, noisy, seed=seed, dataset=dataset, protected_columns=[target])
     common = ["--plan", str(plan_path), "--servers", str(servers_path)]
+    if team_path:
+        common += ["--team", str(team_path), "--protected", target]
 
     # G0: referência sem pausa (decisão simulada), também em processo próprio.
     ref_dir = work_root / "G0_referencia"
@@ -328,6 +373,8 @@ def run_experiment(
             "operations_before_pause": None,
             "operations_after_resume": None,
             "operations_reexecuted": 0,
+            "decisions_before_pause": None,
+            "decisions_after_resume": None,
             "artifacts_before_pause_preserved": None,
             "final_status": reference["status"],
             "human_decision": reference["human_decision"],
@@ -383,8 +430,12 @@ def run_experiment(
         == reference_sha,
     }
 
+    for scenario in scenarios:
+        scenario["mode"] = mode
     result = {
         "experiment": "governance",
+        "mode": mode,
+        "team_path": str(team_path) if team_path else None,
         "dataset": dataset,
         "seed": seed,
         "timestamp_utc": utc_timestamp(),
@@ -394,26 +445,30 @@ def run_experiment(
         "scenarios": scenarios,
         "baseline": baseline,
     }
-    _write_json(out / f"governance_{dataset}_seed{seed}.json", result)
-    _append_csv(out / "governance.csv", scenarios, dataset=dataset, seed=seed)
+    _write_json(out / f"governance_{mode}_{dataset}_seed{seed}.json", result)
+    _append_csv(out / "governance.csv", scenarios, dataset=dataset, seed=seed, mode=mode)
     return result
 
 
 def _append_csv(
-    path: Path, scenarios: list[dict[str, Any]], *, dataset: str, seed: int
+    path: Path, scenarios: list[dict[str, Any]], *, dataset: str, seed: int, mode: str
 ) -> None:
-    """Regrava ``governance.csv`` substituindo as linhas deste dataset/seed."""
+    """Regrava ``governance.csv`` substituindo as linhas deste modo/dataset/seed."""
     rows: list[dict[str, Any]] = []
     if path.is_file():
         with path.open(newline="", encoding="utf-8") as handle:
             rows = [
                 row
                 for row in csv.DictReader(handle)
-                if not (row["dataset"] == dataset and row["seed"] == str(seed))
+                if not (
+                    row.get("mode") == mode
+                    and row["dataset"] == dataset
+                    and row["seed"] == str(seed)
+                )
             ]
     for scenario in scenarios:
         row = {column: scenario.get(column) for column in CSV_COLUMNS}
-        row.update({"dataset": dataset, "seed": seed})
+        row.update({"dataset": dataset, "seed": seed, "mode": mode})
         rows.append(row)
     with path.open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=CSV_COLUMNS)
@@ -427,6 +482,9 @@ def _append_csv(
 def _add_common(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--plan", default=str(DEFAULT_PLAN_PATH))
     parser.add_argument("--servers", default=str(DEFAULT_SERVERS_PATH))
+    parser.add_argument("--team", help="equipe de agentes (omitido: plano declarativo)")
+    parser.add_argument("--protected", action="append", default=[],
+                        help="coluna protegida informada aos agentes (repetível)")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -462,13 +520,14 @@ def main(argv: list[str] | None = None) -> int:
             args.input, args.workdir, thread_id=args.thread_id,
             human_decision=args.human_decision,
             plan_path=args.plan, servers_path=args.servers,
+            team_path=args.team, protected_columns=args.protected,
         )
         print(json.dumps({"status": report["status"], "pid": report["pid"]}))
     elif args.command == "resume":
         report = resume_run(
             args.workdir, thread_id=args.thread_id, decision=args.decision,
             reviewer=args.reviewer, comment=args.comment,
-            plan_path=args.plan, servers_path=args.servers,
+            plan_path=args.plan, servers_path=args.servers, team_path=args.team,
         )
         print(json.dumps({"status": report["status"], "pid": report["pid"]}))
     else:
@@ -479,6 +538,7 @@ def main(argv: list[str] | None = None) -> int:
         result = run_experiment(
             raw, dataset=args.dataset, seed=args.seed, target=target,
             output_dir=args.output_dir, plan_path=args.plan, servers_path=args.servers,
+            team_path=args.team,
         )
         print(json.dumps(
             {s["scenario"]: s["final_status"] for s in result["scenarios"]},

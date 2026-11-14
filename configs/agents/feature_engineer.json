@@ -1,0 +1,46 @@
+{
+  "name": "feature_engineer",
+  "role": "Agente de engenharia de variáveis: escolhe a normalização de cada coluna numérica e codifica as categóricas de baixa cardinalidade.",
+  "servers": ["feature-engineer"],
+  "observe": {"tool": "profile_features"},
+  "rules": [
+    {
+      "id": "normalizar_zscore",
+      "select": {
+        "from": "details.column_profile",
+        "where": [
+          {"field": "kind", "op": "==", "value": "numeric"},
+          {"field": "abs_skewness", "op": ">", "value": 1.0}
+        ],
+        "exclude": "$context.protected_columns"
+      },
+      "action": {"tool": "normalize_numeric_columns", "args": {"method": "zscore", "columns": "$selected"}},
+      "rationale": "Colunas numéricas assimétricas: o MinMax comprimiria a maior parte dos valores em uma faixa estreita."
+    },
+    {
+      "id": "normalizar_minmax",
+      "select": {
+        "from": "details.column_profile",
+        "where": [
+          {"field": "kind", "op": "==", "value": "numeric"},
+          {"field": "abs_skewness", "op": "<=", "value": 1.0}
+        ],
+        "exclude": "$context.protected_columns"
+      },
+      "action": {"tool": "normalize_numeric_columns", "args": {"method": "minmax", "columns": "$selected"}},
+      "rationale": "Colunas numéricas aproximadamente simétricas."
+    },
+    {
+      "id": "codificar_baixa_cardinalidade",
+      "select": {
+        "from": "details.column_profile",
+        "where": [
+          {"field": "kind", "op": "==", "value": "categorical"},
+          {"field": "n_unique", "op": "<=", "value": 20}
+        ]
+      },
+      "action": {"tool": "encode_categorical_columns", "args": {"columns": "$selected"}},
+      "rationale": "Colunas categóricas com até 20 valores distintos; as de alta cardinalidade (identificadores) não são codificadas."
+    }
+  ]
+}

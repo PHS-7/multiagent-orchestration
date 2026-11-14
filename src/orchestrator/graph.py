@@ -33,16 +33,15 @@ from pathlib import Path
 from typing import Any
 
 from langgraph.graph import END, START, StateGraph
-from langgraph.types import Command, interrupt
+from langgraph.types import Command
 
-from src.common.audit import utc_timestamp
 from src.orchestrator.checkpoints import build_checkpointer
 from src.orchestrator.mcp_client import MCPClientError, MCPToolClient
 from src.orchestrator.plan import STEP_HUMAN_REVIEW, PipelinePlan, validate_plan
 from src.orchestrator.registry import INPUT_PARAM, OUTPUT_PARAM, ToolRegistry
+from src.orchestrator.review import resolve_review
 from src.orchestrator.state import (
     APPROVE,
-    PENDING,
     REJECT,
     STATUS_AWAITING_REVIEW,
     STATUS_COMPLETED,
@@ -152,35 +151,16 @@ class PreprocessingOrchestrator:
         """Ponto HITL: decisão simulada (estado) ou pausa real (``interrupt``)."""
         index = state["step_index"]
         step_id = state["plan"][index]["id"]
-        decision = state.get("human_decision", APPROVE)
-        review: dict[str, Any] = {"step": step_id, "mode": "simulated"}
-        if decision == PENDING:
-            # Pausa real: o grafo para aqui e o estado fica no checkpoint. Na
-            # retomada, este nó é reexecutado e ``interrupt`` devolve a resposta.
-            answer = interrupt(
-                {
-                    "step": step_id,
-                    "question": "Aprovar a continuação do pré-processamento?",
-                    "current_dataset_path": state["current_dataset_path"],
-                    "operations_so_far": state.get("operations", []),
-                    "last_report": (state.get("reports") or [None])[-1],
-                }
-            )
-            if not isinstance(answer, dict):
-                answer = {"decision": answer}
-            decision = str(answer.get("decision", REJECT))
-            review = {
-                "step": step_id,
-                "mode": "interrupt",
-                "reviewer": answer.get("reviewer"),
-                "comment": answer.get("comment"),
-            }
-        if decision not in (APPROVE, REJECT):
-            # Resposta não reconhecida nunca é tratada como aprovação.
-            review["unrecognized_decision"] = decision
-            decision = REJECT
-        review["decision"] = decision
-        review["timestamp"] = utc_timestamp()
+        decision, review = resolve_review(
+            step_id,
+            state.get("human_decision", APPROVE),
+            {
+                "question": "Aprovar a continuação do pré-processamento?",
+                "current_dataset_path": state["current_dataset_path"],
+                "operations_so_far": state.get("operations", []),
+                "last_report": (state.get("reports") or [None])[-1],
+            },
+        )
         update: dict[str, Any] = {
             "operations": [step_id],
             "human_approval_required": False,

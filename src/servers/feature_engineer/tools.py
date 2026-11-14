@@ -24,7 +24,7 @@ import pandas as pd
 from pandas.api.types import is_numeric_dtype
 
 from src.common.audit import build_operation_report
-from src.common.dataset_io import read_csv, summarize_dataframe, write_csv
+from src.common.dataset_io import column_profile, read_csv, summarize_dataframe, write_csv
 from src.common.schemas import ValidationErrorReport
 
 _NORM_METHODS = ("minmax", "zscore")
@@ -47,6 +47,7 @@ def profile_features(input_path: str | Path) -> dict[str, Any]:
         "categorical_columns": categorical_columns,
         "numeric_stats": _numeric_stats(df, numeric_columns),
         "categorical_stats": _categorical_stats(df, categorical_columns),
+        "column_profile": column_profile(df),
     }
     return build_operation_report(
         "profile_features",

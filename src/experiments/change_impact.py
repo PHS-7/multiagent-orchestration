@@ -52,8 +52,16 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_TASKS_DIR = REPO_ROOT / "change_tasks"
 DEFAULT_OUTPUT_DIR = REPO_ROOT / "artifacts" / "change_impact"
 
-SCENARIOS = ("baseline", "mcp")
-ORCHESTRATOR_DIRS = {"baseline": "src/baseline", "mcp": "src/orchestrator"}
+# ``mcp``: orquestrador executando o plano declarativo; ``agents``: supervisor
+# coordenando a equipe de agentes. Ambos vivem em ``src/orchestrator``.
+SCENARIOS = ("baseline", "mcp", "agents")
+# Cenários de etapas fixas, cujas saídas modificadas devem ser idênticas entre si.
+FIXED_SCENARIOS = ("baseline", "mcp")
+ORCHESTRATOR_DIRS = {
+    "baseline": "src/baseline",
+    "mcp": "src/orchestrator",
+    "agents": "src/orchestrator",
+}
 COMPONENTS = ("orchestrator", "tools", "config", "other")
 _SNAPSHOT_DIRS = ("src", "configs")
 _SUCCESS = {"success", "completed"}
@@ -67,6 +75,11 @@ if scenario == "baseline":
     r = run_stateless_baseline(data, out)
     result = {"final_path": r["output_path"], "status": r["status"],
               "operations": r["details"]["operations"]}
+elif scenario == "agents":
+    from src.experiments.multiagent import run_team_scenario, tool_operations
+    r = run_team_scenario(data, out, protected_columns=["target"])
+    result = {"final_path": r["final_dataset_path"], "status": r["status"],
+              "operations": tool_operations(r), "errors": r["errors"]}
 else:
     from src.experiments.run_mcp_architecture import run_mcp
     r = run_mcp(data, out, out + "/reports", dataset="change_probe", seed=0)
@@ -348,14 +361,24 @@ def run_change_impact(
             "runs": {s: run_scenario(base, s, probe, base.parent) for s in SCENARIOS},
         }
         for task in tasks:
-            pair = [_measure(task, s, reference, probe, workdir, repo_root) for s in SCENARIOS]
-            equivalent = pair[0]["output_sha256"] is not None and (
-                pair[0]["output_sha256"] == pair[1]["output_sha256"]
+            measured = [
+                _measure(task, s, reference, probe, workdir, repo_root)
+                for s in SCENARIOS
+                if (task["dir"] / f"{s}.patch").is_file()
+            ]
+            fixed = [row for row in measured if row["scenario"] in FIXED_SCENARIOS]
+            hashes = {row["output_sha256"] for row in fixed}
+            equivalent = len(fixed) == len(FIXED_SCENARIOS) and len(hashes) == 1 and (
+                None not in hashes
             )
-            for row in pair:
-                row["equivalent_across_scenarios"] = equivalent
+            for row in measured:
+                # A equipe decide por coluna: sua saída não é comparável byte a
+                # byte com a dos cenários de etapas fixas.
+                row["equivalent_across_scenarios"] = (
+                    equivalent if row["scenario"] in FIXED_SCENARIOS else None
+                )
                 row["title"] = task.get("title", task["name"])
-            rows.extend(pair)
+            rows.extend(measured)
 
     original = reference["runs"]
     report = {

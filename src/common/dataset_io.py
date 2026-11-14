@@ -92,3 +92,48 @@ def summarize_dataframe(df: pd.DataFrame) -> dict[str, Any]:
         memory_bytes=int(df.memory_usage(deep=True).sum()),
     )
     return summary.model_dump()
+
+
+def column_profile(df: pd.DataFrame) -> dict[str, dict[str, Any]]:
+    """Perfil por coluna, usado pelos agentes para decidir o que fazer.
+
+    Para cada coluna: ``kind`` (``numeric``/``categorical``), valores ausentes
+    (contagem e fração), cardinalidade (contagem e fração das linhas) e, para
+    colunas numéricas, assimetria (``skewness``), seu módulo (``abs_skewness``)
+    e a fração de *outliers* pelo critério de 1,5 IQR. Medidas indefinidas
+    (coluna constante ou vazia) ficam como ``None``. Só tipos nativos, para
+    serialização em JSON.
+    """
+    n_rows = len(df)
+    profile: dict[str, dict[str, Any]] = {}
+    for column in df.columns:
+        series = df[column]
+        missing = int(series.isna().sum())
+        n_unique = int(series.nunique(dropna=True))
+        numeric = pd.api.types.is_numeric_dtype(series) and not pd.api.types.is_bool_dtype(series)
+        entry: dict[str, Any] = {
+            "kind": "numeric" if numeric else "categorical",
+            "missing": missing,
+            "missing_fraction": missing / n_rows if n_rows else 0.0,
+            "n_unique": n_unique,
+            "unique_fraction": n_unique / n_rows if n_rows else 0.0,
+        }
+        if numeric:
+            entry.update(_numeric_shape(series.dropna()))
+        profile[str(column)] = entry
+    return profile
+
+
+def _numeric_shape(values: pd.Series) -> dict[str, Any]:
+    """Assimetria e fração de outliers (1,5 IQR) de uma coluna numérica."""
+    skewness = float(values.skew()) if len(values) >= 3 else float("nan")
+    if skewness != skewness:  # NaN: coluna constante ou curta demais
+        return {"skewness": None, "abs_skewness": None, "outlier_fraction": None}
+    q1, q3 = float(values.quantile(0.25)), float(values.quantile(0.75))
+    margin = 1.5 * (q3 - q1)
+    outliers = int(((values < q1 - margin) | (values > q3 + margin)).sum())
+    return {
+        "skewness": skewness,
+        "abs_skewness": abs(skewness),
+        "outlier_fraction": outliers / len(values),
+    }
