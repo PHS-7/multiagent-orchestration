@@ -7,11 +7,17 @@ instalado no ambiente e não é permitido alterar o ``pyproject.toml``. Por isso
   grafo (mecanismo de checkpoint já previsto pelo projeto);
 - e persistimos duravelmente os snapshots de estado em SQLite via
   :class:`SqliteStateStore`, implementada apenas com a stdlib (``sqlite3``),
-  atendendo à diretriz "SQLite para checkpoints" sem nova dependência.
+  atendendo à diretriz "SQLite para checkpoints" sem nova dependência;
+- para retomada entre processos (pausa HITL real), :class:`SqliteCheckpointSaver`
+  estende o ``InMemorySaver`` gravando em SQLite, a cada checkpoint, o conteúdo
+  já serializado pelo LangGraph, e recarregando-o na construção. Um processo
+  novo que abra o mesmo arquivo enxerga os checkpoints do processo anterior.
 """
 
 import json
+import pickle
 import sqlite3
+from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +27,78 @@ from langgraph.checkpoint.memory import InMemorySaver
 def build_checkpointer() -> InMemorySaver:
     """Retorna o checkpointer por-passo do grafo (in-memory, nativo)."""
     return InMemorySaver()
+
+
+class SqliteCheckpointSaver(InMemorySaver):
+    """Checkpointer do LangGraph com persistência durável em SQLite (stdlib).
+
+    Escrita direta (*write-through*): após cada ``put``/``put_writes`` o
+    conteúdo do checkpointer é regravado no arquivo. Os valores guardados são
+    os bytes já serializados pelo ``serde`` do LangGraph; o arquivo é um
+    artefato local do próprio experimento (não é lido de fontes externas).
+    Adequado ao volume do protótipo (dezenas de checkpoints por execução).
+    """
+
+    _TABLE = "langgraph_checkpoints"
+
+    def __init__(self, db_path: str | Path) -> None:
+        super().__init__()
+        self._db_path = str(db_path)
+        Path(self._db_path).parent.mkdir(parents=True, exist_ok=True)
+        with sqlite3.connect(self._db_path) as conn:
+            conn.execute(
+                f"CREATE TABLE IF NOT EXISTS {self._TABLE} ("
+                "id INTEGER PRIMARY KEY CHECK (id = 1), payload BLOB NOT NULL)"
+            )
+            row = conn.execute(f"SELECT payload FROM {self._TABLE} WHERE id = 1").fetchone()
+        if row:
+            self._restore(pickle.loads(row[0]))
+
+    def _restore(self, payload: dict[str, Any]) -> None:
+        for thread_id, namespaces in payload["storage"].items():
+            for namespace, checkpoints in namespaces.items():
+                self.storage[thread_id][namespace].update(checkpoints)
+        for key, value in payload["writes"].items():
+            self.writes[key].update(value)
+        self.blobs.update(payload["blobs"])
+
+    def _flush(self) -> None:
+        payload = {
+            "storage": {
+                thread_id: {ns: dict(cps) for ns, cps in namespaces.items()}
+                for thread_id, namespaces in self.storage.items()
+            },
+            "writes": {key: dict(value) for key, value in self.writes.items()},
+            "blobs": dict(self.blobs),
+        }
+        with sqlite3.connect(self._db_path) as conn:
+            conn.execute(
+                f"INSERT OR REPLACE INTO {self._TABLE}(id, payload) VALUES (1, ?)",
+                (pickle.dumps(payload),),
+            )
+
+    def put(self, config: Any, checkpoint: Any, metadata: Any, new_versions: Any) -> Any:
+        result = super().put(config, checkpoint, metadata, new_versions)
+        self._flush()
+        return result
+
+    def put_writes(
+        self,
+        config: Any,
+        writes: Sequence[tuple[str, Any]],
+        task_id: str,
+        task_path: str = "",
+    ) -> None:
+        super().put_writes(config, writes, task_id, task_path)
+        self._flush()
+
+    def delete_thread(self, thread_id: str) -> None:
+        super().delete_thread(thread_id)
+        self._flush()
+
+    def count(self, thread_id: str) -> int:
+        """Quantidade de checkpoints persistidos para um thread."""
+        return sum(len(cps) for cps in self.storage.get(thread_id, {}).values())
 
 
 class SqliteStateStore:

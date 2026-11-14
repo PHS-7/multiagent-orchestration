@@ -6,8 +6,10 @@ recebem exatamente os mesmos dados ruidosos, as mesmas sementes e as mesmas
 partições de treino/teste, de modo que qualquer diferença seja atribuível à
 arquitetura — não aos dados.
 
-> Esta etapa **não usa LLM real**. O fluxo do orquestrador é determinístico e o
-> ponto de intervenção humana (HITL) é simulado.
+> O protótipo **não usa LLM real**: o fluxo do orquestrador é determinístico
+> (plano declarativo). Nas rodadas comparativas (`run_all`) a decisão humana é
+> simulada (`approve`); a pausa HITL real, com checkpoint durável e retomada em
+> outro processo, é avaliada no experimento de governança (seção 6.2).
 
 ## 0. Preparação dos dados brutos
 
@@ -115,6 +117,7 @@ artifacts/reports/final_experiment_report.json
 artifacts/metrics/                 # data_metrics.{csv,json}, software_metrics.{csv,json}
 artifacts/downstream/              # downstream_metrics.{csv,json}
 artifacts/change_impact/           # change_impact.{csv,json}
+artifacts/governance/              # governance.csv, governance_<dataset>_seed<seed>.json
 change_tasks/                      # change-sets das tarefas de mudança
 ```
 
@@ -162,6 +165,38 @@ poetry run python -m src.experiments.change_impact   # -> artifacts/change_impac
 Os change-sets são determinísticos (uma observação por tarefa x cenário);
 os resultados são descritivos. O relatório registra o commit-base e se a
 árvore estava limpa.
+
+### 6.2 Experimento de governança (HITL, checkpoint e auditoria)
+
+`src/experiments/governance.py` avalia a persistência de estado, a retomada
+por checkpoint e o registro das decisões humanas no cenário `mcp`. Com
+`human_decision="pending"`, o nó `human_review` pausa o grafo (`interrupt` do
+LangGraph); o estado fica em SQLite (`SqliteCheckpointSaver`) e a execução só
+continua quando a decisão é fornecida.
+
+Cada cenário usa **dois processos** do sistema operacional (`start` e
+`resume`), com servidores MCP encerrados e reconectados entre eles:
+
+| Cenário | Descrição |
+|---|---|
+| G0 | referência sem pausa (decisão simulada `approve`) |
+| G1 | pausa → novo processo → retomada com aprovação |
+| G2 | pausa → novo processo → retomada com rejeição |
+
+Medidas: checkpoints persistidos na pausa e ao final, operações antes e depois
+da retomada, operações reexecutadas, preservação (SHA-256 e `mtime`) dos
+artefatos anteriores à pausa, estado final, registro da decisão (revisor,
+comentário, instante) e equivalência da saída final com a referência (G1).
+O baseline não tem ponto de pausa nem estado persistido: registra-se que
+interrompê-lo no ponto equivalente exige reexecutar as etapas anteriores.
+
+```bash
+poetry run python -m src.experiments.governance run --dataset titanic --seed 42
+poetry run python -m src.experiments.governance run --dataset california --seed 42
+# -> artifacts/governance/governance.csv e governance_<dataset>_seed<seed>.json
+```
+
+Uma resposta de revisão não reconhecida nunca é tratada como aprovação.
 
 ## 7. Formato dos relatórios
 

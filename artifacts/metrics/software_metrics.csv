@@ -1,4 +1,4 @@
 component,avg_cc,direct_tool_imports,files,imports_tools_directly,loc,sloc,total_cc
 baseline,1.75,2,3,True,189,128,7
-orchestrator_mcp,2.024390243902439,0,5,False,568,405,83
+orchestrator_mcp,2.757142857142857,0,7,False,1040,686,193
 mcp_servers,2.8780487804878048,2,7,True,766,500,118

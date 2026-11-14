@@ -16,6 +16,7 @@ datasets/raw/*
 datasets/noisy/*
 datasets/processed/*
 artifacts/reports/*
+artifacts/governance/work/
 !datasets/raw/.gitkeep
 !datasets/noisy/.gitkeep
 !datasets/processed/.gitkeep

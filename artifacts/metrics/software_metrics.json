@@ -9,11 +9,11 @@
     "imports_tools_directly": true
   },
   "orchestrator_mcp": {
-    "files": 5,
-    "loc": 568,
-    "sloc": 405,
-    "total_cc": 83,
-    "avg_cc": 2.024390243902439,
+    "files": 7,
+    "loc": 1040,
+    "sloc": 686,
+    "total_cc": 193,
+    "avg_cc": 2.757142857142857,
     "direct_tool_imports": 0,
     "imports_tools_directly": false
   },

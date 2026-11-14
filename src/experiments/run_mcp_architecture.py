@@ -68,6 +68,7 @@ async def run_mcp_async(
         "operations": state.get("operations", []),
         "status": state.get("status"),
         "human_decision": human_decision,
+        "human_reviews": state.get("human_reviews", []),
         "checkpoints_persisted": store.count(thread_id),
         "errors": state.get("errors", []),
         "tool_reports": state.get("reports", []),

@@ -24,6 +24,7 @@ Este projeto implementa um protótipo experimental para comparar duas abordagens
 - src/orchestrator: cliente MCP e grafo LangGraph
 - configs: servidores MCP (mcp_servers.json) e planos declarativos do orquestrador (pipelines/)
 - change_tasks: change-sets (patches) das tarefas de mudança, medidos por src/experiments/change_impact.py
+- src/experiments/governance.py: experimento de governança (pausa HITL real, checkpoint SQLite, retomada em outro processo)
 - src/baseline: implementação stateless acoplada
 - src/experiments: scripts experimentais
 - tests/unit: testes unitários

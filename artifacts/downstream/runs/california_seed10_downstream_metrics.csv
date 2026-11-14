@@ -1,0 +1,7 @@
+dataset,seed,scenario,task,metric,value,timestamp_utc
+california,10,baseline,regression,mae,0.12585553616704634,2026-11-14T22:27:45.831919+00:00
+california,10,baseline,regression,rmse,0.17006292180912314,2026-11-14T22:27:45.831919+00:00
+california,10,baseline,regression,r2,0.49510916763398627,2026-11-14T22:27:45.831919+00:00
+california,10,mcp,regression,mae,0.12585553616704634,2026-11-14T22:27:45.831919+00:00
+california,10,mcp,regression,rmse,0.17006292180912314,2026-11-14T22:27:45.831919+00:00
+california,10,mcp,regression,r2,0.49510916763398627,2026-11-14T22:27:45.831919+00:00

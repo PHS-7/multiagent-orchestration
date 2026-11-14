@@ -1,5 +1,5 @@
 dataset,n_rows,n_columns,n_duplicates,total_missing
-raw,891,12,0,866
-noisy,980,12,89,1949
-baseline,891,1597,0,0
-mcp,891,1597,0,0
+raw,20640,9,0,0
+noisy,22704,9,2064,18189
+baseline,20640,9,0,0
+mcp,20640,9,0,0

@@ -16,8 +16,12 @@ Fluxo::
   inválido falha antes de qualquer ferramenta ser executada;
 - ``execute_step``: executa o passo ``step_index`` via cliente MCP, injetando
   ``input_path``/``output_path`` conforme o contrato de ferramentas de dataset;
-- ``human_review``: ponto HITL, simulado pela decisão ``human_decision`` no
-  estado (aprovação segue o plano; rejeição encerra de forma controlada);
+- ``human_review``: ponto HITL. Com ``human_decision`` igual a ``approve`` ou
+  ``reject`` a decisão é simulada (sem pausa); com ``pending`` o grafo pausa de
+  fato (``interrupt``), o estado fica no checkpoint e a execução só continua
+  quando a decisão é fornecida na retomada — inclusive por outro processo, se
+  o checkpointer for durável. Aprovação segue o plano; rejeição encerra de
+  forma controlada. Toda decisão é registrada em ``human_reviews``;
 - ``finalize``: agrega o resultado e define ``final_dataset_path``.
 
 Determinístico e sem LLM. Erros das ferramentas MCP são capturados,
@@ -29,7 +33,9 @@ from pathlib import Path
 from typing import Any
 
 from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
 
+from src.common.audit import utc_timestamp
 from src.orchestrator.checkpoints import build_checkpointer
 from src.orchestrator.mcp_client import MCPClientError, MCPToolClient
 from src.orchestrator.plan import STEP_HUMAN_REVIEW, PipelinePlan, validate_plan
@@ -38,6 +44,7 @@ from src.orchestrator.state import (
     APPROVE,
     PENDING,
     REJECT,
+    STATUS_AWAITING_REVIEW,
     STATUS_COMPLETED,
     STATUS_FAILED,
     STATUS_REJECTED,
@@ -142,14 +149,46 @@ class PreprocessingOrchestrator:
         return update
 
     async def _human_review(self, state: PreprocessingState) -> dict[str, Any]:
-        """Ponto HITL simulado: decide pela ``human_decision`` no estado."""
+        """Ponto HITL: decisão simulada (estado) ou pausa real (``interrupt``)."""
         index = state["step_index"]
+        step_id = state["plan"][index]["id"]
+        decision = state.get("human_decision", APPROVE)
+        review: dict[str, Any] = {"step": step_id, "mode": "simulated"}
+        if decision == PENDING:
+            # Pausa real: o grafo para aqui e o estado fica no checkpoint. Na
+            # retomada, este nó é reexecutado e ``interrupt`` devolve a resposta.
+            answer = interrupt(
+                {
+                    "step": step_id,
+                    "question": "Aprovar a continuação do pré-processamento?",
+                    "current_dataset_path": state["current_dataset_path"],
+                    "operations_so_far": state.get("operations", []),
+                    "last_report": (state.get("reports") or [None])[-1],
+                }
+            )
+            if not isinstance(answer, dict):
+                answer = {"decision": answer}
+            decision = str(answer.get("decision", REJECT))
+            review = {
+                "step": step_id,
+                "mode": "interrupt",
+                "reviewer": answer.get("reviewer"),
+                "comment": answer.get("comment"),
+            }
+        if decision not in (APPROVE, REJECT):
+            # Resposta não reconhecida nunca é tratada como aprovação.
+            review["unrecognized_decision"] = decision
+            decision = REJECT
+        review["decision"] = decision
+        review["timestamp"] = utc_timestamp()
         update: dict[str, Any] = {
-            "operations": [state["plan"][index]["id"]],
+            "operations": [step_id],
             "human_approval_required": False,
+            "human_decision": decision,
+            "human_reviews": [review],
             "step_index": index + 1,
         }
-        if state.get("human_decision", PENDING) == REJECT:
+        if decision == REJECT:
             update["status"] = STATUS_REJECTED
         return update
 
@@ -179,6 +218,8 @@ async def run_orchestrator(
     human_decision: str = APPROVE,
     thread_id: str = "default",
     state_store: Any = None,
+    checkpointer: Any = None,
+    resume: Any = None,
 ) -> dict[str, Any]:
     """Descobre as ferramentas, executa o plano e devolve o estado final.
 
@@ -187,26 +228,41 @@ async def run_orchestrator(
     vão para lá; o dataset original nunca é sobrescrito). Se ``state_store``
     for fornecido, os snapshots de checkpoint do grafo são persistidos em
     SQLite.
+
+    Pausa e retomada (HITL real): com ``human_decision="pending"`` a execução
+    para no ponto de revisão e o retorno traz ``status`` igual a
+    ``awaiting_human_review`` e a chave ``interrupts`` (o que foi apresentado
+    ao revisor). Para continuar, chame novamente com o mesmo ``thread_id``, um
+    ``checkpointer`` que contenha o checkpoint da pausa e ``resume`` com a
+    resposta, por exemplo ``{"decision": "approve", "reviewer": "..."}``. Na
+    retomada, ``input_path`` e ``human_decision`` são ignorados: o estado vem
+    do checkpoint e os passos já concluídos não são reexecutados.
     """
     output_path = Path(output_dir)
     output_path.mkdir(parents=True, exist_ok=True)
 
     registry = await ToolRegistry.discover(clients)
-    app = PreprocessingOrchestrator(registry, plan).build()
+    app = PreprocessingOrchestrator(registry, plan).build(checkpointer=checkpointer)
     config = {
         "configurable": {"thread_id": thread_id},
         "recursion_limit": len(plan.steps) + _RECURSION_MARGIN,
     }
-    final_state = await app.ainvoke(
-        initial_state(
+    graph_input: Any
+    if resume is not None:
+        graph_input = Command(resume=resume)
+    else:
+        graph_input = initial_state(
             input_path,
             str(output_path),
             plan=plan.to_state(),
             plan_name=plan.name,
             human_decision=human_decision,
-        ),
-        config,
-    )
+        )
+    final_state = dict(await app.ainvoke(graph_input, config))
+    pending = final_state.pop("__interrupt__", None)
+    if pending:
+        final_state["status"] = STATUS_AWAITING_REVIEW
+        final_state["interrupts"] = [item.value for item in pending]
 
     if state_store is not None:
         history = [snapshot.values for snapshot in app.get_state_history(config)]

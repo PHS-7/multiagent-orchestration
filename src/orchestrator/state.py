@@ -13,7 +13,9 @@ pipeline fica registrado em cada checkpoint.
 import operator
 from typing import Annotated, Any, TypedDict
 
-# Decisões do ponto de intervenção humana (HITL) simulado.
+# Decisões do ponto de intervenção humana (HITL). ``APPROVE``/``REJECT`` no
+# estado inicial simulam a decisão (execução sem pausa); ``PENDING`` faz o grafo
+# pausar de fato (``interrupt``) até que a decisão seja fornecida na retomada.
 APPROVE = "approve"
 REJECT = "reject"
 PENDING = "pending"
@@ -23,6 +25,9 @@ STATUS_RUNNING = "running"
 STATUS_COMPLETED = "completed"
 STATUS_REJECTED = "rejected_by_human"
 STATUS_FAILED = "failed"
+# Situação reportada ao chamador enquanto o grafo está pausado (não é gravada
+# no estado: o checkpoint mantém ``running`` até a retomada).
+STATUS_AWAITING_REVIEW = "awaiting_human_review"
 
 
 class PreprocessingState(TypedDict, total=False):
@@ -41,6 +46,7 @@ class PreprocessingState(TypedDict, total=False):
     errors: Annotated[list[str], operator.add]
     human_approval_required: bool
     human_decision: str
+    human_reviews: Annotated[list[dict[str, Any]], operator.add]
     status: str
 
 
@@ -68,5 +74,6 @@ def initial_state(
         "errors": [],
         "human_approval_required": human_approval_required,
         "human_decision": human_decision,
+        "human_reviews": [],
         "status": STATUS_RUNNING,
     }
