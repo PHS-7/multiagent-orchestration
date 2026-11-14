@@ -1,0 +1,82 @@
+diff --git a/configs/pipelines/default.json b/configs/pipelines/default.json
+index a2d8f07..9b09e2a 100644
+--- a/configs/pipelines/default.json
++++ b/configs/pipelines/default.json
+@@ -5,6 +5,7 @@
+     {"id": "inspect_dataset", "tool": "profile_dataset"},
+     {"id": "clean_duplicates", "tool": "remove_duplicates", "output": "01_deduplicated.csv"},
+     {"id": "impute_missing", "tool": "impute_missing_values", "args": {"strategy": "mean"}, "output": "02_imputed.csv"},
++    {"id": "treat_outliers", "tool": "clip_outliers", "args": {"factor": 1.5}, "output": "02_outliers_clipped.csv"},
+     {"id": "validate_missing", "tool": "validate_missing_values"},
+     {"id": "human_review", "type": "human_review"},
+     {"id": "normalize_features", "tool": "normalize_numeric_columns", "args": {"method": "minmax"}, "output": "03_normalized.csv"},
+diff --git a/src/servers/data_cleaner/server.py b/src/servers/data_cleaner/server.py
+index 2b30bea..b52c039 100644
+--- a/src/servers/data_cleaner/server.py
++++ b/src/servers/data_cleaner/server.py
+@@ -10,6 +10,7 @@ servidor é uma fina camada de exposição.
+ from mcp.server.fastmcp import FastMCP
+ 
+ from src.servers.data_cleaner.tools import (
++    clip_outliers,
+     impute_missing_values,
+     profile_dataset,
+     remove_duplicates,
+@@ -25,6 +26,7 @@ _TOOLS = (
+     remove_duplicates,
+     impute_missing_values,
+     validate_missing_values,
++    clip_outliers,
+ )
+ 
+ 
+diff --git a/src/servers/data_cleaner/tools.py b/src/servers/data_cleaner/tools.py
+index 9c8740d..421fb24 100644
+--- a/src/servers/data_cleaner/tools.py
++++ b/src/servers/data_cleaner/tools.py
+@@ -160,6 +160,45 @@ def validate_missing_values(
+     )
+ 
+ 
++def clip_outliers(
++    input_path: str | Path,
++    output_path: str | Path,
++    *,
++    columns: list[str] | None = None,
++    factor: float = 1.5,
++    overwrite: bool = False,
++) -> dict[str, Any]:
++    """Trata outliers por IQR (winsorização) e salva o resultado num novo arquivo.
++
++    Em cada coluna numérica, valores fora de ``[Q1 - factor*IQR, Q3 +
++    factor*IQR]`` são limitados à fronteira. Limites e contagens por coluna vão
++    para o relatório, tornando a transformação auditável.
++    """
++    df = read_csv(input_path)
++    numeric = set(df.select_dtypes(include="number").columns)
++    targets = [col for col in _resolve_target_columns(df, columns) if col in numeric]
++    clipped = df.copy()
++    bounds: dict[str, dict[str, float]] = {}
++    counts: dict[str, int] = {}
++    for col in targets:
++        q1, q3 = df[col].quantile(0.25), df[col].quantile(0.75)
++        if pd.isna(q1):
++            continue
++        low, high = q1 - factor * (q3 - q1), q3 + factor * (q3 - q1)
++        counts[col] = int(((df[col] < low) | (df[col] > high)).sum())
++        clipped[col] = df[col].clip(lower=low, upper=high)
++        bounds[col] = {"lower": float(low), "upper": float(high)}
++    write_csv(clipped, output_path, input_path=input_path, overwrite=overwrite)
++    return build_operation_report(
++        "clip_outliers",
++        input_path=str(input_path),
++        output_path=str(output_path),
++        metrics_before=summarize_dataframe(df),
++        metrics_after=summarize_dataframe(clipped),
++        details={"method": "iqr", "factor": factor, "bounds": bounds, "clipped_counts": counts},
++    )
++
++
+ # --------------------------------------------------------------------------- #
+ # Auxiliares privados
+ # --------------------------------------------------------------------------- #

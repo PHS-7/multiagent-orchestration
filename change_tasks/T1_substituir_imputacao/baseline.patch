@@ -1,0 +1,102 @@
+diff --git a/src/baseline/hardcoded_tools.py b/src/baseline/hardcoded_tools.py
+index 4d1ea96..2bb99a5 100644
+--- a/src/baseline/hardcoded_tools.py
++++ b/src/baseline/hardcoded_tools.py
+@@ -15,17 +15,19 @@ próprios objetos-função (não wrappers), evidenciando a chamada direta.
+ 
+ from src.servers.data_cleaner import tools as data_cleaner_tools
+ from src.servers.feature_engineer import tools as feature_engineer_tools
++from src.servers.knn_imputer import tools as knn_imputer_tools
+ 
+ # Mapa explícito: nome_da_ferramenta -> função pura (chamada direta, sem MCP).
+ TOOLS = {
+     # --- Data Cleaner (src.servers.data_cleaner.tools) ---
+     "profile_dataset": data_cleaner_tools.profile_dataset,
+     "remove_duplicates": data_cleaner_tools.remove_duplicates,
+-    "impute_missing_values": data_cleaner_tools.impute_missing_values,
+     "validate_missing_values": data_cleaner_tools.validate_missing_values,
+     # --- Feature Engineer (src.servers.feature_engineer.tools) ---
+     "profile_features": feature_engineer_tools.profile_features,
+     "normalize_numeric_columns": feature_engineer_tools.normalize_numeric_columns,
+     "encode_categorical_columns": feature_engineer_tools.encode_categorical_columns,
+     "validate_schema": feature_engineer_tools.validate_schema,
++    # --- KNN Imputer (src.servers.knn_imputer.tools) ---
++    "knn_impute_missing_values": knn_imputer_tools.knn_impute_missing_values,
+ }
+diff --git a/src/baseline/stateless_pipeline.py b/src/baseline/stateless_pipeline.py
+index 59742d8..fcf45b7 100644
+--- a/src/baseline/stateless_pipeline.py
++++ b/src/baseline/stateless_pipeline.py
+@@ -27,8 +27,7 @@ def run_stateless_baseline(
+     input_path: str | Path,
+     output_dir: str | Path,
+     *,
+-    impute_strategy: str = "mean",
+-    impute_columns: list[str] | None = None,
++    knn_neighbors: int = 5,
+     normalize_method: str = "minmax",
+     normalize_columns: list[str] | None = None,
+     encode_columns: list[str] | None = None,
+@@ -70,11 +69,10 @@ def run_stateless_baseline(
+     )
+     _run_step(
+         reports,
+-        TOOLS["impute_missing_values"],
++        TOOLS["knn_impute_missing_values"],
+         dedup_path,
+         imputed_path,
+-        strategy=impute_strategy,
+-        columns=impute_columns,
++        n_neighbors=knn_neighbors,
+         overwrite=overwrite,
+     )
+     _run_step(
+diff --git a/src/servers/knn_imputer/__init__.py b/src/servers/knn_imputer/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/servers/knn_imputer/tools.py b/src/servers/knn_imputer/tools.py
+new file mode 100644
+index 0000000..4c7e58c
+--- /dev/null
++++ b/src/servers/knn_imputer/tools.py
+@@ -0,0 +1,40 @@
++"""Ferramentas do servidor KNN Imputer (sem camada MCP).
++
++Alternativa à imputação estatística do Data Cleaner: os valores ausentes das
++colunas numéricas são estimados a partir dos k vizinhos mais próximos
++(:class:`sklearn.impute.KNNImputer`). Colunas não numéricas não são alteradas.
++"""
++
++from pathlib import Path
++from typing import Any
++
++from sklearn.impute import KNNImputer
++
++from src.common.audit import build_operation_report
++from src.common.dataset_io import read_csv, summarize_dataframe, write_csv
++
++
++def knn_impute_missing_values(
++    input_path: str | Path,
++    output_path: str | Path,
++    *,
++    n_neighbors: int = 5,
++    overwrite: bool = False,
++) -> dict[str, Any]:
++    """Imputa ausentes numéricos por KNN e salva o resultado num novo arquivo."""
++    df = read_csv(input_path)
++    numeric = list(df.select_dtypes(include="number").columns)
++    imputed = df.copy()
++    if numeric:
++        imputer = KNNImputer(n_neighbors=n_neighbors, keep_empty_features=True)
++        imputed[numeric] = imputer.fit_transform(df[numeric])
++    before, after = summarize_dataframe(df), summarize_dataframe(imputed)
++    write_csv(imputed, output_path, input_path=input_path, overwrite=overwrite)
++    return build_operation_report(
++        "knn_impute_missing_values",
++        input_path=str(input_path),
++        output_path=str(output_path),
++        metrics_before=before,
++        metrics_after=after,
++        details={"method": "knn", "n_neighbors": n_neighbors, "columns": numeric},
++    )

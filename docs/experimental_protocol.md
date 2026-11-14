@@ -114,6 +114,8 @@ artifacts/reports/{baseline,mcp}/  # relatórios por cenário
 artifacts/reports/final_experiment_report.json
 artifacts/metrics/                 # data_metrics.{csv,json}, software_metrics.{csv,json}
 artifacts/downstream/              # downstream_metrics.{csv,json}
+artifacts/change_impact/           # change_impact.{csv,json}
+change_tasks/                      # change-sets das tarefas de mudança
 ```
 
 ## 6. Métricas coletadas
@@ -128,6 +130,38 @@ artifacts/downstream/              # downstream_metrics.{csv,json}
   para `raw`, `noisy`, `baseline` e `mcp`.
 - **Downstream** (`evaluate_downstream.py`): classificação →
   accuracy/precision/recall/f1; regressão → MAE/RMSE/R².
+- **Impacto de mudança** (`change_impact.py`): ver seção 6.1.
+
+### 6.1 Experimento de impacto de mudança
+
+Tarefas controladas de modificação da metodologia, versionadas em
+`change_tasks/<tarefa>/` como change-sets por cenário (`baseline.patch`,
+`mcp.patch`) e descritas em `task.json`:
+
+| Tarefa | Mudança |
+|---|---|
+| T1 | substituir a imputação por média pela imputação KNN (novo componente `knn_imputer`; no MCP, novo servidor) |
+| T2 | adicionar tratamento de outliers por IQR (`clip_outliers`) após a imputação |
+| T3 | trocar a normalização MinMax por Z-Score |
+
+Para cada tarefa x cenário: ΔLOC (adicionadas + removidas) e arquivos
+alterados por componente (orquestrador, ferramentas, configuração), ΔCC e
+referências diretas a ferramentas concretas no orquestrador (antes/depois) e
+necessidade de reimplantar o orquestrador. Orquestrador do baseline:
+`src/baseline/`; da arquitetura proposta: `src/orchestrator/`.
+
+Validade funcional: cada patch é aplicado numa cópia temporária e o cenário
+modificado roda sobre um dataset sintético fixo. Exige-se que a saída mude em
+relação à original e que os dois cenários modificados produzam saídas
+idênticas (SHA-256) — as mudanças são equivalentes.
+
+```bash
+poetry run python -m src.experiments.change_impact   # -> artifacts/change_impact/
+```
+
+Os change-sets são determinísticos (uma observação por tarefa x cenário);
+os resultados são descritivos. O relatório registra o commit-base e se a
+árvore estava limpa.
 
 ## 7. Formato dos relatórios
 

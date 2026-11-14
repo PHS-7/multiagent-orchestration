@@ -1,0 +1,107 @@
+diff --git a/src/baseline/hardcoded_tools.py b/src/baseline/hardcoded_tools.py
+index 4d1ea96..f2057c6 100644
+--- a/src/baseline/hardcoded_tools.py
++++ b/src/baseline/hardcoded_tools.py
+@@ -23,6 +23,7 @@ TOOLS = {
+     "remove_duplicates": data_cleaner_tools.remove_duplicates,
+     "impute_missing_values": data_cleaner_tools.impute_missing_values,
+     "validate_missing_values": data_cleaner_tools.validate_missing_values,
++    "clip_outliers": data_cleaner_tools.clip_outliers,
+     # --- Feature Engineer (src.servers.feature_engineer.tools) ---
+     "profile_features": feature_engineer_tools.profile_features,
+     "normalize_numeric_columns": feature_engineer_tools.normalize_numeric_columns,
+diff --git a/src/baseline/stateless_pipeline.py b/src/baseline/stateless_pipeline.py
+index 59742d8..1069c90 100644
+--- a/src/baseline/stateless_pipeline.py
++++ b/src/baseline/stateless_pipeline.py
+@@ -29,6 +29,7 @@ def run_stateless_baseline(
+     *,
+     impute_strategy: str = "mean",
+     impute_columns: list[str] | None = None,
++    outlier_factor: float = 1.5,
+     normalize_method: str = "minmax",
+     normalize_columns: list[str] | None = None,
+     encode_columns: list[str] | None = None,
+@@ -55,6 +56,7 @@ def run_stateless_baseline(
+ 
+     dedup_path = output_dir / "01_deduplicated.csv"
+     imputed_path = output_dir / "02_imputed.csv"
++    clipped_path = output_dir / "02_outliers_clipped.csv"
+     normalized_path = output_dir / "03_normalized.csv"
+     final_path = output_dir / "04_encoded.csv"
+ 
+@@ -79,14 +81,22 @@ def run_stateless_baseline(
+     )
+     _run_step(
+         reports,
+-        TOOLS["validate_missing_values"],
++        TOOLS["clip_outliers"],
+         imputed_path,
++        clipped_path,
++        factor=outlier_factor,
++        overwrite=overwrite,
++    )
++    _run_step(
++        reports,
++        TOOLS["validate_missing_values"],
++        clipped_path,
+         max_missing_fraction=max_missing_fraction,
+     )
+     _run_step(
+         reports,
+         TOOLS["normalize_numeric_columns"],
+-        imputed_path,
++        clipped_path,
+         normalized_path,
+         method=normalize_method,
+         columns=normalize_columns,
+diff --git a/src/servers/data_cleaner/tools.py b/src/servers/data_cleaner/tools.py
+index 9c8740d..421fb24 100644
+--- a/src/servers/data_cleaner/tools.py
++++ b/src/servers/data_cleaner/tools.py
+@@ -160,6 +160,45 @@ def validate_missing_values(
+     )
+ 
+ 
++def clip_outliers(
++    input_path: str | Path,
++    output_path: str | Path,
++    *,
++    columns: list[str] | None = None,
++    factor: float = 1.5,
++    overwrite: bool = False,
++) -> dict[str, Any]:
++    """Trata outliers por IQR (winsorização) e salva o resultado num novo arquivo.
++
++    Em cada coluna numérica, valores fora de ``[Q1 - factor*IQR, Q3 +
++    factor*IQR]`` são limitados à fronteira. Limites e contagens por coluna vão
++    para o relatório, tornando a transformação auditável.
++    """
++    df = read_csv(input_path)
++    numeric = set(df.select_dtypes(include="number").columns)
++    targets = [col for col in _resolve_target_columns(df, columns) if col in numeric]
++    clipped = df.copy()
++    bounds: dict[str, dict[str, float]] = {}
++    counts: dict[str, int] = {}
++    for col in targets:
++        q1, q3 = df[col].quantile(0.25), df[col].quantile(0.75)
++        if pd.isna(q1):
++            continue
++        low, high = q1 - factor * (q3 - q1), q3 + factor * (q3 - q1)
++        counts[col] = int(((df[col] < low) | (df[col] > high)).sum())
++        clipped[col] = df[col].clip(lower=low, upper=high)
++        bounds[col] = {"lower": float(low), "upper": float(high)}
++    write_csv(clipped, output_path, input_path=input_path, overwrite=overwrite)
++    return build_operation_report(
++        "clip_outliers",
++        input_path=str(input_path),
++        output_path=str(output_path),
++        metrics_before=summarize_dataframe(df),
++        metrics_after=summarize_dataframe(clipped),
++        details={"method": "iqr", "factor": factor, "bounds": bounds, "clipped_counts": counts},
++    )
++
++
+ # --------------------------------------------------------------------------- #
+ # Auxiliares privados
+ # --------------------------------------------------------------------------- #

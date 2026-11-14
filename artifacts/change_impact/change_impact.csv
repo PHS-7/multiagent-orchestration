@@ -1,0 +1,7 @@
+task,scenario,files_changed,files_changed_orchestrator,files_changed_tools,files_changed_config,loc_added_orchestrator,loc_removed_orchestrator,delta_loc_orchestrator,delta_loc_tools,delta_loc_config,delta_loc_total,cc_orchestrator_before,cc_orchestrator_after,delta_cc_orchestrator,tool_refs_orchestrator_before,tool_refs_orchestrator_after,requires_orchestrator_redeploy,run_status,effect_observed,expected_operation_found,equivalent_across_scenarios,output_sha256
+T1_substituir_imputacao,baseline,4,2,2,0,6,6,12,40,0,52,7,7,0,23,23,True,success,True,True,True,42b40d441bb51230fcdb6a7ccbfa10a22c03905de504c439a9a82220ceb9c778
+T1_substituir_imputacao,mcp,5,0,3,2,0,0,0,68,7,75,167,167,0,0,0,False,completed,True,True,True,42b40d441bb51230fcdb6a7ccbfa10a22c03905de504c439a9a82220ceb9c778
+T2_adicionar_outliers,baseline,3,2,1,0,13,2,15,39,0,54,7,7,0,23,26,True,success,True,True,True,563b7934496331a25416e639e65d265ec7e78cf0c79ef5108179e5ef92671c10
+T2_adicionar_outliers,mcp,3,0,2,1,0,0,0,41,1,42,167,167,0,0,0,False,completed,True,True,True,563b7934496331a25416e639e65d265ec7e78cf0c79ef5108179e5ef92671c10
+T3_alterar_normalizacao,baseline,1,1,0,0,1,1,2,0,0,2,7,7,0,23,23,True,success,True,True,True,1d256916ca808de29a631d9a10e39e65a0fe889b8b52933ec82da3fe66a2b436
+T3_alterar_normalizacao,mcp,1,0,0,1,0,0,0,0,2,2,167,167,0,0,0,False,completed,True,True,True,1d256916ca808de29a631d9a10e39e65a0fe889b8b52933ec82da3fe66a2b436

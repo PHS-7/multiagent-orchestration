@@ -1,0 +1,112 @@
+diff --git a/configs/mcp_servers.json b/configs/mcp_servers.json
+index fcedb93..765c197 100644
+--- a/configs/mcp_servers.json
++++ b/configs/mcp_servers.json
+@@ -9,6 +9,11 @@
+       "type": "stdio",
+       "command": "python",
+       "args": ["-m", "src.servers.feature_engineer.server"]
++    },
++    "knn-imputer": {
++      "type": "stdio",
++      "command": "python",
++      "args": ["-m", "src.servers.knn_imputer.server"]
+     }
+   }
+ }
+diff --git a/configs/pipelines/default.json b/configs/pipelines/default.json
+index a2d8f07..5b20680 100644
+--- a/configs/pipelines/default.json
++++ b/configs/pipelines/default.json
+@@ -4,7 +4,7 @@
+   "steps": [
+     {"id": "inspect_dataset", "tool": "profile_dataset"},
+     {"id": "clean_duplicates", "tool": "remove_duplicates", "output": "01_deduplicated.csv"},
+-    {"id": "impute_missing", "tool": "impute_missing_values", "args": {"strategy": "mean"}, "output": "02_imputed.csv"},
++    {"id": "impute_missing", "tool": "knn_impute_missing_values", "args": {"n_neighbors": 5}, "output": "02_imputed.csv"},
+     {"id": "validate_missing", "tool": "validate_missing_values"},
+     {"id": "human_review", "type": "human_review"},
+     {"id": "normalize_features", "tool": "normalize_numeric_columns", "args": {"method": "minmax"}, "output": "03_normalized.csv"},
+diff --git a/src/servers/knn_imputer/__init__.py b/src/servers/knn_imputer/__init__.py
+new file mode 100644
+index 0000000..e69de29
+diff --git a/src/servers/knn_imputer/server.py b/src/servers/knn_imputer/server.py
+new file mode 100644
+index 0000000..9998b5f
+--- /dev/null
++++ b/src/servers/knn_imputer/server.py
+@@ -0,0 +1,28 @@
++"""Servidor MCP do KNN Imputer (FastMCP).
++
++Camada fina de exposição: registra as funções de
++:mod:`src.servers.knn_imputer.tools` como ferramentas MCP.
++"""
++
++from mcp.server.fastmcp import FastMCP
++
++from src.servers.knn_imputer.tools import knn_impute_missing_values
++
++SERVER_NAME = "knn_imputer"
++
++_TOOLS = (knn_impute_missing_values,)
++
++
++def create_server() -> FastMCP:
++    """Cria uma instância do servidor MCP com as ferramentas registradas."""
++    server = FastMCP(SERVER_NAME)
++    for tool in _TOOLS:
++        server.add_tool(tool)
++    return server
++
++
++mcp = create_server()
++
++
++if __name__ == "__main__":
++    mcp.run()
+diff --git a/src/servers/knn_imputer/tools.py b/src/servers/knn_imputer/tools.py
+new file mode 100644
+index 0000000..4c7e58c
+--- /dev/null
++++ b/src/servers/knn_imputer/tools.py
+@@ -0,0 +1,40 @@
++"""Ferramentas do servidor KNN Imputer (sem camada MCP).
++
++Alternativa à imputação estatística do Data Cleaner: os valores ausentes das
++colunas numéricas são estimados a partir dos k vizinhos mais próximos
++(:class:`sklearn.impute.KNNImputer`). Colunas não numéricas não são alteradas.
++"""
++
++from pathlib import Path
++from typing import Any
++
++from sklearn.impute import KNNImputer
++
++from src.common.audit import build_operation_report
++from src.common.dataset_io import read_csv, summarize_dataframe, write_csv
++
++
++def knn_impute_missing_values(
++    input_path: str | Path,
++    output_path: str | Path,
++    *,
++    n_neighbors: int = 5,
++    overwrite: bool = False,
++) -> dict[str, Any]:
++    """Imputa ausentes numéricos por KNN e salva o resultado num novo arquivo."""
++    df = read_csv(input_path)
++    numeric = list(df.select_dtypes(include="number").columns)
++    imputed = df.copy()
++    if numeric:
++        imputer = KNNImputer(n_neighbors=n_neighbors, keep_empty_features=True)
++        imputed[numeric] = imputer.fit_transform(df[numeric])
++    before, after = summarize_dataframe(df), summarize_dataframe(imputed)
++    write_csv(imputed, output_path, input_path=input_path, overwrite=overwrite)
++    return build_operation_report(
++        "knn_impute_missing_values",
++        input_path=str(input_path),
++        output_path=str(output_path),
++        metrics_before=before,
++        metrics_after=after,
++        details={"method": "knn", "n_neighbors": n_neighbors, "columns": numeric},
++    )

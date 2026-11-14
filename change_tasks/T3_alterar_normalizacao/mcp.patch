@@ -1,0 +1,13 @@
+diff --git a/configs/pipelines/default.json b/configs/pipelines/default.json
+index a2d8f07..41af1f6 100644
+--- a/configs/pipelines/default.json
++++ b/configs/pipelines/default.json
+@@ -7,7 +7,7 @@
+     {"id": "impute_missing", "tool": "impute_missing_values", "args": {"strategy": "mean"}, "output": "02_imputed.csv"},
+     {"id": "validate_missing", "tool": "validate_missing_values"},
+     {"id": "human_review", "type": "human_review"},
+-    {"id": "normalize_features", "tool": "normalize_numeric_columns", "args": {"method": "minmax"}, "output": "03_normalized.csv"},
++    {"id": "normalize_features", "tool": "normalize_numeric_columns", "args": {"method": "zscore"}, "output": "03_normalized.csv"},
+     {"id": "encode_features", "tool": "encode_categorical_columns", "output": "04_encoded.csv"}
+   ]
+ }

@@ -1,0 +1,7 @@
+{
+  "id": "T3",
+  "title": "Alteração da operação de normalização",
+  "description": "Trocar a normalização MinMax por Z-Score.",
+  "methodology": "Etapa 3 — tarefa de modificação: alteração de uma operação de normalização",
+  "expected_operation": null
+}

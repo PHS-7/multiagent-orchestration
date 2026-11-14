@@ -1,0 +1,7 @@
+{
+  "id": "T1",
+  "title": "Substituição da ferramenta de imputação",
+  "description": "Trocar a imputação estatística (média) do Data Cleaner pela imputação KNN, oferecida por um novo componente (src/servers/knn_imputer). No cenário MCP o componente é exposto como novo servidor; no baseline, importado diretamente.",
+  "methodology": "Etapa 3 — tarefa de modificação: substituição de uma ferramenta de imputação",
+  "expected_operation": "knn_impute_missing_values"
+}

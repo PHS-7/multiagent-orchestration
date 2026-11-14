@@ -1,0 +1,13 @@
+diff --git a/src/baseline/stateless_pipeline.py b/src/baseline/stateless_pipeline.py
+index 59742d8..2995104 100644
+--- a/src/baseline/stateless_pipeline.py
++++ b/src/baseline/stateless_pipeline.py
+@@ -29,7 +29,7 @@ def run_stateless_baseline(
+     *,
+     impute_strategy: str = "mean",
+     impute_columns: list[str] | None = None,
+-    normalize_method: str = "minmax",
++    normalize_method: str = "zscore",
+     normalize_columns: list[str] | None = None,
+     encode_columns: list[str] | None = None,
+     max_missing_fraction: float | None = None,

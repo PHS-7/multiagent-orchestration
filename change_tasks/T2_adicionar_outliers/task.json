@@ -1,0 +1,7 @@
+{
+  "id": "T2",
+  "title": "Adição de ferramenta de detecção de outliers",
+  "description": "Adicionar o tratamento de outliers por IQR (clip_outliers, winsorização) ao Data Cleaner e inseri-lo após a imputação.",
+  "methodology": "Etapa 3 — tarefa de modificação: adição de uma nova ferramenta de detecção de outliers",
+  "expected_operation": "clip_outliers"
+}
