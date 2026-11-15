@@ -1,0 +1,131 @@
+dataset,seed,agent,attempt,iteration,rule,tool,args,n_selected,selected,rationale
+titanic,1,data_cleaner,1,1,remover_duplicatas,remove_duplicates,{},0,,O perfil indica linhas duplicadas.
+titanic,1,data_cleaner,1,2,imputar_mediana,impute_missing_values,"{""strategy"": ""median""}",3,SibSp;Parch;Fare,Colunas numéricas assimétricas (|assimetria| > 1): a mediana é menos sensível a valores extremos.
+titanic,1,data_cleaner,1,3,imputar_media,impute_missing_values,"{""strategy"": ""mean""}",3,PassengerId;Pclass;Age,Colunas numéricas aproximadamente simétricas com valores ausentes.
+titanic,1,data_cleaner,1,4,imputar_constante,impute_missing_values,"{""strategy"": ""constant"", ""fill_value"": ""desconhecido""}",1,Cabin,Colunas categóricas com mais da metade dos valores ausentes: a moda não é representativa.
+titanic,1,data_cleaner,1,5,imputar_moda,impute_missing_values,"{""strategy"": ""mode""}",4,Name;Sex;Ticket;Embarked,Colunas categóricas com poucos valores ausentes.
+titanic,1,feature_engineer,1,1,normalizar_zscore,normalize_numeric_columns,"{""method"": ""zscore""}",3,SibSp;Parch;Fare,Colunas numéricas assimétricas: o MinMax comprimiria a maior parte dos valores em uma faixa estreita.
+titanic,1,feature_engineer,1,2,normalizar_minmax,normalize_numeric_columns,"{""method"": ""minmax""}",3,PassengerId;Pclass;Age,Colunas numéricas aproximadamente simétricas.
+titanic,1,feature_engineer,1,3,codificar_baixa_cardinalidade,encode_categorical_columns,{},2,Sex;Embarked,Colunas categóricas com até 20 valores distintos; as de alta cardinalidade (identificadores) não são codificadas.
+titanic,2,data_cleaner,1,1,remover_duplicatas,remove_duplicates,{},0,,O perfil indica linhas duplicadas.
+titanic,2,data_cleaner,1,2,imputar_mediana,impute_missing_values,"{""strategy"": ""median""}",3,SibSp;Parch;Fare,Colunas numéricas assimétricas (|assimetria| > 1): a mediana é menos sensível a valores extremos.
+titanic,2,data_cleaner,1,3,imputar_media,impute_missing_values,"{""strategy"": ""mean""}",3,PassengerId;Pclass;Age,Colunas numéricas aproximadamente simétricas com valores ausentes.
+titanic,2,data_cleaner,1,4,imputar_constante,impute_missing_values,"{""strategy"": ""constant"", ""fill_value"": ""desconhecido""}",1,Cabin,Colunas categóricas com mais da metade dos valores ausentes: a moda não é representativa.
+titanic,2,data_cleaner,1,5,imputar_moda,impute_missing_values,"{""strategy"": ""mode""}",4,Name;Sex;Ticket;Embarked,Colunas categóricas com poucos valores ausentes.
+titanic,2,feature_engineer,1,1,normalizar_zscore,normalize_numeric_columns,"{""method"": ""zscore""}",3,SibSp;Parch;Fare,Colunas numéricas assimétricas: o MinMax comprimiria a maior parte dos valores em uma faixa estreita.
+titanic,2,feature_engineer,1,2,normalizar_minmax,normalize_numeric_columns,"{""method"": ""minmax""}",3,PassengerId;Pclass;Age,Colunas numéricas aproximadamente simétricas.
+titanic,2,feature_engineer,1,3,codificar_baixa_cardinalidade,encode_categorical_columns,{},2,Sex;Embarked,Colunas categóricas com até 20 valores distintos; as de alta cardinalidade (identificadores) não são codificadas.
+titanic,3,data_cleaner,1,1,remover_duplicatas,remove_duplicates,{},0,,O perfil indica linhas duplicadas.
+titanic,3,data_cleaner,1,2,imputar_mediana,impute_missing_values,"{""strategy"": ""median""}",3,SibSp;Parch;Fare,Colunas numéricas assimétricas (|assimetria| > 1): a mediana é menos sensível a valores extremos.
+titanic,3,data_cleaner,1,3,imputar_media,impute_missing_values,"{""strategy"": ""mean""}",3,PassengerId;Pclass;Age,Colunas numéricas aproximadamente simétricas com valores ausentes.
+titanic,3,data_cleaner,1,4,imputar_constante,impute_missing_values,"{""strategy"": ""constant"", ""fill_value"": ""desconhecido""}",1,Cabin,Colunas categóricas com mais da metade dos valores ausentes: a moda não é representativa.
+titanic,3,data_cleaner,1,5,imputar_moda,impute_missing_values,"{""strategy"": ""mode""}",4,Name;Sex;Ticket;Embarked,Colunas categóricas com poucos valores ausentes.
+titanic,3,feature_engineer,1,1,normalizar_zscore,normalize_numeric_columns,"{""method"": ""zscore""}",3,SibSp;Parch;Fare,Colunas numéricas assimétricas: o MinMax comprimiria a maior parte dos valores em uma faixa estreita.
+titanic,3,feature_engineer,1,2,normalizar_minmax,normalize_numeric_columns,"{""method"": ""minmax""}",3,PassengerId;Pclass;Age,Colunas numéricas aproximadamente simétricas.
+titanic,3,feature_engineer,1,3,codificar_baixa_cardinalidade,encode_categorical_columns,{},2,Sex;Embarked,Colunas categóricas com até 20 valores distintos; as de alta cardinalidade (identificadores) não são codificadas.
+titanic,4,data_cleaner,1,1,remover_duplicatas,remove_duplicates,{},0,,O perfil indica linhas duplicadas.
+titanic,4,data_cleaner,1,2,imputar_mediana,impute_missing_values,"{""strategy"": ""median""}",3,SibSp;Parch;Fare,Colunas numéricas assimétricas (|assimetria| > 1): a mediana é menos sensível a valores extremos.
+titanic,4,data_cleaner,1,3,imputar_media,impute_missing_values,"{""strategy"": ""mean""}",3,PassengerId;Pclass;Age,Colunas numéricas aproximadamente simétricas com valores ausentes.
+titanic,4,data_cleaner,1,4,imputar_constante,impute_missing_values,"{""strategy"": ""constant"", ""fill_value"": ""desconhecido""}",1,Cabin,Colunas categóricas com mais da metade dos valores ausentes: a moda não é representativa.
+titanic,4,data_cleaner,1,5,imputar_moda,impute_missing_values,"{""strategy"": ""mode""}",4,Name;Sex;Ticket;Embarked,Colunas categóricas com poucos valores ausentes.
+titanic,4,feature_engineer,1,1,normalizar_zscore,normalize_numeric_columns,"{""method"": ""zscore""}",3,SibSp;Parch;Fare,Colunas numéricas assimétricas: o MinMax comprimiria a maior parte dos valores em uma faixa estreita.
+titanic,4,feature_engineer,1,2,normalizar_minmax,normalize_numeric_columns,"{""method"": ""minmax""}",3,PassengerId;Pclass;Age,Colunas numéricas aproximadamente simétricas.
+titanic,4,feature_engineer,1,3,codificar_baixa_cardinalidade,encode_categorical_columns,{},2,Sex;Embarked,Colunas categóricas com até 20 valores distintos; as de alta cardinalidade (identificadores) não são codificadas.
+titanic,5,data_cleaner,1,1,remover_duplicatas,remove_duplicates,{},0,,O perfil indica linhas duplicadas.
+titanic,5,data_cleaner,1,2,imputar_mediana,impute_missing_values,"{""strategy"": ""median""}",3,SibSp;Parch;Fare,Colunas numéricas assimétricas (|assimetria| > 1): a mediana é menos sensível a valores extremos.
+titanic,5,data_cleaner,1,3,imputar_media,impute_missing_values,"{""strategy"": ""mean""}",3,PassengerId;Pclass;Age,Colunas numéricas aproximadamente simétricas com valores ausentes.
+titanic,5,data_cleaner,1,4,imputar_constante,impute_missing_values,"{""strategy"": ""constant"", ""fill_value"": ""desconhecido""}",1,Cabin,Colunas categóricas com mais da metade dos valores ausentes: a moda não é representativa.
+titanic,5,data_cleaner,1,5,imputar_moda,impute_missing_values,"{""strategy"": ""mode""}",4,Name;Sex;Ticket;Embarked,Colunas categóricas com poucos valores ausentes.
+titanic,5,feature_engineer,1,1,normalizar_zscore,normalize_numeric_columns,"{""method"": ""zscore""}",3,SibSp;Parch;Fare,Colunas numéricas assimétricas: o MinMax comprimiria a maior parte dos valores em uma faixa estreita.
+titanic,5,feature_engineer,1,2,normalizar_minmax,normalize_numeric_columns,"{""method"": ""minmax""}",3,PassengerId;Pclass;Age,Colunas numéricas aproximadamente simétricas.
+titanic,5,feature_engineer,1,3,codificar_baixa_cardinalidade,encode_categorical_columns,{},2,Sex;Embarked,Colunas categóricas com até 20 valores distintos; as de alta cardinalidade (identificadores) não são codificadas.
+titanic,6,data_cleaner,1,1,remover_duplicatas,remove_duplicates,{},0,,O perfil indica linhas duplicadas.
+titanic,6,data_cleaner,1,2,imputar_mediana,impute_missing_values,"{""strategy"": ""median""}",3,SibSp;Parch;Fare,Colunas numéricas assimétricas (|assimetria| > 1): a mediana é menos sensível a valores extremos.
+titanic,6,data_cleaner,1,3,imputar_media,impute_missing_values,"{""strategy"": ""mean""}",3,PassengerId;Pclass;Age,Colunas numéricas aproximadamente simétricas com valores ausentes.
+titanic,6,data_cleaner,1,4,imputar_constante,impute_missing_values,"{""strategy"": ""constant"", ""fill_value"": ""desconhecido""}",1,Cabin,Colunas categóricas com mais da metade dos valores ausentes: a moda não é representativa.
+titanic,6,data_cleaner,1,5,imputar_moda,impute_missing_values,"{""strategy"": ""mode""}",4,Name;Sex;Ticket;Embarked,Colunas categóricas com poucos valores ausentes.
+titanic,6,feature_engineer,1,1,normalizar_zscore,normalize_numeric_columns,"{""method"": ""zscore""}",3,SibSp;Parch;Fare,Colunas numéricas assimétricas: o MinMax comprimiria a maior parte dos valores em uma faixa estreita.
+titanic,6,feature_engineer,1,2,normalizar_minmax,normalize_numeric_columns,"{""method"": ""minmax""}",3,PassengerId;Pclass;Age,Colunas numéricas aproximadamente simétricas.
+titanic,6,feature_engineer,1,3,codificar_baixa_cardinalidade,encode_categorical_columns,{},2,Sex;Embarked,Colunas categóricas com até 20 valores distintos; as de alta cardinalidade (identificadores) não são codificadas.
+titanic,7,data_cleaner,1,1,remover_duplicatas,remove_duplicates,{},0,,O perfil indica linhas duplicadas.
+titanic,7,data_cleaner,1,2,imputar_mediana,impute_missing_values,"{""strategy"": ""median""}",3,SibSp;Parch;Fare,Colunas numéricas assimétricas (|assimetria| > 1): a mediana é menos sensível a valores extremos.
+titanic,7,data_cleaner,1,3,imputar_media,impute_missing_values,"{""strategy"": ""mean""}",3,PassengerId;Pclass;Age,Colunas numéricas aproximadamente simétricas com valores ausentes.
+titanic,7,data_cleaner,1,4,imputar_constante,impute_missing_values,"{""strategy"": ""constant"", ""fill_value"": ""desconhecido""}",1,Cabin,Colunas categóricas com mais da metade dos valores ausentes: a moda não é representativa.
+titanic,7,data_cleaner,1,5,imputar_moda,impute_missing_values,"{""strategy"": ""mode""}",4,Name;Sex;Ticket;Embarked,Colunas categóricas com poucos valores ausentes.
+titanic,7,feature_engineer,1,1,normalizar_zscore,normalize_numeric_columns,"{""method"": ""zscore""}",3,SibSp;Parch;Fare,Colunas numéricas assimétricas: o MinMax comprimiria a maior parte dos valores em uma faixa estreita.
+titanic,7,feature_engineer,1,2,normalizar_minmax,normalize_numeric_columns,"{""method"": ""minmax""}",3,PassengerId;Pclass;Age,Colunas numéricas aproximadamente simétricas.
+titanic,7,feature_engineer,1,3,codificar_baixa_cardinalidade,encode_categorical_columns,{},2,Sex;Embarked,Colunas categóricas com até 20 valores distintos; as de alta cardinalidade (identificadores) não são codificadas.
+titanic,8,data_cleaner,1,1,remover_duplicatas,remove_duplicates,{},0,,O perfil indica linhas duplicadas.
+titanic,8,data_cleaner,1,2,imputar_mediana,impute_missing_values,"{""strategy"": ""median""}",3,SibSp;Parch;Fare,Colunas numéricas assimétricas (|assimetria| > 1): a mediana é menos sensível a valores extremos.
+titanic,8,data_cleaner,1,3,imputar_media,impute_missing_values,"{""strategy"": ""mean""}",3,PassengerId;Pclass;Age,Colunas numéricas aproximadamente simétricas com valores ausentes.
+titanic,8,data_cleaner,1,4,imputar_constante,impute_missing_values,"{""strategy"": ""constant"", ""fill_value"": ""desconhecido""}",1,Cabin,Colunas categóricas com mais da metade dos valores ausentes: a moda não é representativa.
+titanic,8,data_cleaner,1,5,imputar_moda,impute_missing_values,"{""strategy"": ""mode""}",4,Name;Sex;Ticket;Embarked,Colunas categóricas com poucos valores ausentes.
+titanic,8,feature_engineer,1,1,normalizar_zscore,normalize_numeric_columns,"{""method"": ""zscore""}",3,SibSp;Parch;Fare,Colunas numéricas assimétricas: o MinMax comprimiria a maior parte dos valores em uma faixa estreita.
+titanic,8,feature_engineer,1,2,normalizar_minmax,normalize_numeric_columns,"{""method"": ""minmax""}",3,PassengerId;Pclass;Age,Colunas numéricas aproximadamente simétricas.
+titanic,8,feature_engineer,1,3,codificar_baixa_cardinalidade,encode_categorical_columns,{},2,Sex;Embarked,Colunas categóricas com até 20 valores distintos; as de alta cardinalidade (identificadores) não são codificadas.
+titanic,9,data_cleaner,1,1,remover_duplicatas,remove_duplicates,{},0,,O perfil indica linhas duplicadas.
+titanic,9,data_cleaner,1,2,imputar_mediana,impute_missing_values,"{""strategy"": ""median""}",3,SibSp;Parch;Fare,Colunas numéricas assimétricas (|assimetria| > 1): a mediana é menos sensível a valores extremos.
+titanic,9,data_cleaner,1,3,imputar_media,impute_missing_values,"{""strategy"": ""mean""}",3,PassengerId;Pclass;Age,Colunas numéricas aproximadamente simétricas com valores ausentes.
+titanic,9,data_cleaner,1,4,imputar_constante,impute_missing_values,"{""strategy"": ""constant"", ""fill_value"": ""desconhecido""}",1,Cabin,Colunas categóricas com mais da metade dos valores ausentes: a moda não é representativa.
+titanic,9,data_cleaner,1,5,imputar_moda,impute_missing_values,"{""strategy"": ""mode""}",4,Name;Sex;Ticket;Embarked,Colunas categóricas com poucos valores ausentes.
+titanic,9,feature_engineer,1,1,normalizar_zscore,normalize_numeric_columns,"{""method"": ""zscore""}",3,SibSp;Parch;Fare,Colunas numéricas assimétricas: o MinMax comprimiria a maior parte dos valores em uma faixa estreita.
+titanic,9,feature_engineer,1,2,normalizar_minmax,normalize_numeric_columns,"{""method"": ""minmax""}",3,PassengerId;Pclass;Age,Colunas numéricas aproximadamente simétricas.
+titanic,9,feature_engineer,1,3,codificar_baixa_cardinalidade,encode_categorical_columns,{},2,Sex;Embarked,Colunas categóricas com até 20 valores distintos; as de alta cardinalidade (identificadores) não são codificadas.
+titanic,10,data_cleaner,1,1,remover_duplicatas,remove_duplicates,{},0,,O perfil indica linhas duplicadas.
+titanic,10,data_cleaner,1,2,imputar_mediana,impute_missing_values,"{""strategy"": ""median""}",3,SibSp;Parch;Fare,Colunas numéricas assimétricas (|assimetria| > 1): a mediana é menos sensível a valores extremos.
+titanic,10,data_cleaner,1,3,imputar_media,impute_missing_values,"{""strategy"": ""mean""}",3,PassengerId;Pclass;Age,Colunas numéricas aproximadamente simétricas com valores ausentes.
+titanic,10,data_cleaner,1,4,imputar_constante,impute_missing_values,"{""strategy"": ""constant"", ""fill_value"": ""desconhecido""}",1,Cabin,Colunas categóricas com mais da metade dos valores ausentes: a moda não é representativa.
+titanic,10,data_cleaner,1,5,imputar_moda,impute_missing_values,"{""strategy"": ""mode""}",4,Name;Sex;Ticket;Embarked,Colunas categóricas com poucos valores ausentes.
+titanic,10,feature_engineer,1,1,normalizar_zscore,normalize_numeric_columns,"{""method"": ""zscore""}",3,SibSp;Parch;Fare,Colunas numéricas assimétricas: o MinMax comprimiria a maior parte dos valores em uma faixa estreita.
+titanic,10,feature_engineer,1,2,normalizar_minmax,normalize_numeric_columns,"{""method"": ""minmax""}",3,PassengerId;Pclass;Age,Colunas numéricas aproximadamente simétricas.
+titanic,10,feature_engineer,1,3,codificar_baixa_cardinalidade,encode_categorical_columns,{},2,Sex;Embarked,Colunas categóricas com até 20 valores distintos; as de alta cardinalidade (identificadores) não são codificadas.
+california,1,data_cleaner,1,1,remover_duplicatas,remove_duplicates,{},0,,O perfil indica linhas duplicadas.
+california,1,data_cleaner,1,2,imputar_mediana,impute_missing_values,"{""strategy"": ""median""}",5,MedInc;AveRooms;AveBedrms;Population;AveOccup,Colunas numéricas assimétricas (|assimetria| > 1): a mediana é menos sensível a valores extremos.
+california,1,data_cleaner,1,3,imputar_media,impute_missing_values,"{""strategy"": ""mean""}",3,HouseAge;Latitude;Longitude,Colunas numéricas aproximadamente simétricas com valores ausentes.
+california,1,feature_engineer,1,1,normalizar_zscore,normalize_numeric_columns,"{""method"": ""zscore""}",5,MedInc;AveRooms;AveBedrms;Population;AveOccup,Colunas numéricas assimétricas: o MinMax comprimiria a maior parte dos valores em uma faixa estreita.
+california,1,feature_engineer,1,2,normalizar_minmax,normalize_numeric_columns,"{""method"": ""minmax""}",3,HouseAge;Latitude;Longitude,Colunas numéricas aproximadamente simétricas.
+california,2,data_cleaner,1,1,remover_duplicatas,remove_duplicates,{},0,,O perfil indica linhas duplicadas.
+california,2,data_cleaner,1,2,imputar_mediana,impute_missing_values,"{""strategy"": ""median""}",5,MedInc;AveRooms;AveBedrms;Population;AveOccup,Colunas numéricas assimétricas (|assimetria| > 1): a mediana é menos sensível a valores extremos.
+california,2,data_cleaner,1,3,imputar_media,impute_missing_values,"{""strategy"": ""mean""}",3,HouseAge;Latitude;Longitude,Colunas numéricas aproximadamente simétricas com valores ausentes.
+california,2,feature_engineer,1,1,normalizar_zscore,normalize_numeric_columns,"{""method"": ""zscore""}",5,MedInc;AveRooms;AveBedrms;Population;AveOccup,Colunas numéricas assimétricas: o MinMax comprimiria a maior parte dos valores em uma faixa estreita.
+california,2,feature_engineer,1,2,normalizar_minmax,normalize_numeric_columns,"{""method"": ""minmax""}",3,HouseAge;Latitude;Longitude,Colunas numéricas aproximadamente simétricas.
+california,3,data_cleaner,1,1,remover_duplicatas,remove_duplicates,{},0,,O perfil indica linhas duplicadas.
+california,3,data_cleaner,1,2,imputar_mediana,impute_missing_values,"{""strategy"": ""median""}",5,MedInc;AveRooms;AveBedrms;Population;AveOccup,Colunas numéricas assimétricas (|assimetria| > 1): a mediana é menos sensível a valores extremos.
+california,3,data_cleaner,1,3,imputar_media,impute_missing_values,"{""strategy"": ""mean""}",3,HouseAge;Latitude;Longitude,Colunas numéricas aproximadamente simétricas com valores ausentes.
+california,3,feature_engineer,1,1,normalizar_zscore,normalize_numeric_columns,"{""method"": ""zscore""}",5,MedInc;AveRooms;AveBedrms;Population;AveOccup,Colunas numéricas assimétricas: o MinMax comprimiria a maior parte dos valores em uma faixa estreita.
+california,3,feature_engineer,1,2,normalizar_minmax,normalize_numeric_columns,"{""method"": ""minmax""}",3,HouseAge;Latitude;Longitude,Colunas numéricas aproximadamente simétricas.
+california,4,data_cleaner,1,1,remover_duplicatas,remove_duplicates,{},0,,O perfil indica linhas duplicadas.
+california,4,data_cleaner,1,2,imputar_mediana,impute_missing_values,"{""strategy"": ""median""}",5,MedInc;AveRooms;AveBedrms;Population;AveOccup,Colunas numéricas assimétricas (|assimetria| > 1): a mediana é menos sensível a valores extremos.
+california,4,data_cleaner,1,3,imputar_media,impute_missing_values,"{""strategy"": ""mean""}",3,HouseAge;Latitude;Longitude,Colunas numéricas aproximadamente simétricas com valores ausentes.
+california,4,feature_engineer,1,1,normalizar_zscore,normalize_numeric_columns,"{""method"": ""zscore""}",5,MedInc;AveRooms;AveBedrms;Population;AveOccup,Colunas numéricas assimétricas: o MinMax comprimiria a maior parte dos valores em uma faixa estreita.
+california,4,feature_engineer,1,2,normalizar_minmax,normalize_numeric_columns,"{""method"": ""minmax""}",3,HouseAge;Latitude;Longitude,Colunas numéricas aproximadamente simétricas.
+california,5,data_cleaner,1,1,remover_duplicatas,remove_duplicates,{},0,,O perfil indica linhas duplicadas.
+california,5,data_cleaner,1,2,imputar_mediana,impute_missing_values,"{""strategy"": ""median""}",5,MedInc;AveRooms;AveBedrms;Population;AveOccup,Colunas numéricas assimétricas (|assimetria| > 1): a mediana é menos sensível a valores extremos.
+california,5,data_cleaner,1,3,imputar_media,impute_missing_values,"{""strategy"": ""mean""}",3,HouseAge;Latitude;Longitude,Colunas numéricas aproximadamente simétricas com valores ausentes.
+california,5,feature_engineer,1,1,normalizar_zscore,normalize_numeric_columns,"{""method"": ""zscore""}",5,MedInc;AveRooms;AveBedrms;Population;AveOccup,Colunas numéricas assimétricas: o MinMax comprimiria a maior parte dos valores em uma faixa estreita.
+california,5,feature_engineer,1,2,normalizar_minmax,normalize_numeric_columns,"{""method"": ""minmax""}",3,HouseAge;Latitude;Longitude,Colunas numéricas aproximadamente simétricas.
+california,6,data_cleaner,1,1,remover_duplicatas,remove_duplicates,{},0,,O perfil indica linhas duplicadas.
+california,6,data_cleaner,1,2,imputar_mediana,impute_missing_values,"{""strategy"": ""median""}",5,MedInc;AveRooms;AveBedrms;Population;AveOccup,Colunas numéricas assimétricas (|assimetria| > 1): a mediana é menos sensível a valores extremos.
+california,6,data_cleaner,1,3,imputar_media,impute_missing_values,"{""strategy"": ""mean""}",3,HouseAge;Latitude;Longitude,Colunas numéricas aproximadamente simétricas com valores ausentes.
+california,6,feature_engineer,1,1,normalizar_zscore,normalize_numeric_columns,"{""method"": ""zscore""}",5,MedInc;AveRooms;AveBedrms;Population;AveOccup,Colunas numéricas assimétricas: o MinMax comprimiria a maior parte dos valores em uma faixa estreita.
+california,6,feature_engineer,1,2,normalizar_minmax,normalize_numeric_columns,"{""method"": ""minmax""}",3,HouseAge;Latitude;Longitude,Colunas numéricas aproximadamente simétricas.
+california,7,data_cleaner,1,1,remover_duplicatas,remove_duplicates,{},0,,O perfil indica linhas duplicadas.
+california,7,data_cleaner,1,2,imputar_mediana,impute_missing_values,"{""strategy"": ""median""}",5,MedInc;AveRooms;AveBedrms;Population;AveOccup,Colunas numéricas assimétricas (|assimetria| > 1): a mediana é menos sensível a valores extremos.
+california,7,data_cleaner,1,3,imputar_media,impute_missing_values,"{""strategy"": ""mean""}",3,HouseAge;Latitude;Longitude,Colunas numéricas aproximadamente simétricas com valores ausentes.
+california,7,feature_engineer,1,1,normalizar_zscore,normalize_numeric_columns,"{""method"": ""zscore""}",5,MedInc;AveRooms;AveBedrms;Population;AveOccup,Colunas numéricas assimétricas: o MinMax comprimiria a maior parte dos valores em uma faixa estreita.
+california,7,feature_engineer,1,2,normalizar_minmax,normalize_numeric_columns,"{""method"": ""minmax""}",3,HouseAge;Latitude;Longitude,Colunas numéricas aproximadamente simétricas.
+california,8,data_cleaner,1,1,remover_duplicatas,remove_duplicates,{},0,,O perfil indica linhas duplicadas.
+california,8,data_cleaner,1,2,imputar_mediana,impute_missing_values,"{""strategy"": ""median""}",5,MedInc;AveRooms;AveBedrms;Population;AveOccup,Colunas numéricas assimétricas (|assimetria| > 1): a mediana é menos sensível a valores extremos.
+california,8,data_cleaner,1,3,imputar_media,impute_missing_values,"{""strategy"": ""mean""}",3,HouseAge;Latitude;Longitude,Colunas numéricas aproximadamente simétricas com valores ausentes.
+california,8,feature_engineer,1,1,normalizar_zscore,normalize_numeric_columns,"{""method"": ""zscore""}",5,MedInc;AveRooms;AveBedrms;Population;AveOccup,Colunas numéricas assimétricas: o MinMax comprimiria a maior parte dos valores em uma faixa estreita.
+california,8,feature_engineer,1,2,normalizar_minmax,normalize_numeric_columns,"{""method"": ""minmax""}",3,HouseAge;Latitude;Longitude,Colunas numéricas aproximadamente simétricas.
+california,9,data_cleaner,1,1,remover_duplicatas,remove_duplicates,{},0,,O perfil indica linhas duplicadas.
+california,9,data_cleaner,1,2,imputar_mediana,impute_missing_values,"{""strategy"": ""median""}",5,MedInc;AveRooms;AveBedrms;Population;AveOccup,Colunas numéricas assimétricas (|assimetria| > 1): a mediana é menos sensível a valores extremos.
+california,9,data_cleaner,1,3,imputar_media,impute_missing_values,"{""strategy"": ""mean""}",3,HouseAge;Latitude;Longitude,Colunas numéricas aproximadamente simétricas com valores ausentes.
+california,9,feature_engineer,1,1,normalizar_zscore,normalize_numeric_columns,"{""method"": ""zscore""}",5,MedInc;AveRooms;AveBedrms;Population;AveOccup,Colunas numéricas assimétricas: o MinMax comprimiria a maior parte dos valores em uma faixa estreita.
+california,9,feature_engineer,1,2,normalizar_minmax,normalize_numeric_columns,"{""method"": ""minmax""}",3,HouseAge;Latitude;Longitude,Colunas numéricas aproximadamente simétricas.
+california,10,data_cleaner,1,1,remover_duplicatas,remove_duplicates,{},0,,O perfil indica linhas duplicadas.
+california,10,data_cleaner,1,2,imputar_mediana,impute_missing_values,"{""strategy"": ""median""}",5,MedInc;AveRooms;AveBedrms;Population;AveOccup,Colunas numéricas assimétricas (|assimetria| > 1): a mediana é menos sensível a valores extremos.
+california,10,data_cleaner,1,3,imputar_media,impute_missing_values,"{""strategy"": ""mean""}",3,HouseAge;Latitude;Longitude,Colunas numéricas aproximadamente simétricas com valores ausentes.
+california,10,feature_engineer,1,1,normalizar_zscore,normalize_numeric_columns,"{""method"": ""zscore""}",5,MedInc;AveRooms;AveBedrms;Population;AveOccup,Colunas numéricas assimétricas: o MinMax comprimiria a maior parte dos valores em uma faixa estreita.
+california,10,feature_engineer,1,2,normalizar_minmax,normalize_numeric_columns,"{""method"": ""minmax""}",3,HouseAge;Latitude;Longitude,Colunas numéricas aproximadamente simétricas.

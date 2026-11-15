@@ -6,8 +6,9 @@ recebem exatamente os mesmos dados ruidosos, as mesmas sementes e as mesmas
 partições de treino/teste, de modo que qualquer diferença seja atribuível à
 arquitetura — não aos dados.
 
-> O protótipo **não usa LLM real**: o fluxo do orquestrador é determinístico
-> (plano declarativo). Nas rodadas comparativas (`run_all`) a decisão humana é
+> O protótipo **não usa LLM real**. No cenário multiagente (seção 4.2) cada
+> agente decide por regras declarativas; no cenário de plano fixo (seção 4.1)
+> o orquestrador executa uma sequência de etapas dada. Nas rodadas comparativas (`run_all`) a decisão humana é
 > simulada (`approve`); a pausa HITL real, com checkpoint durável e retomada em
 > outro processo, é avaliada no experimento de governança (seção 6.2).
 
@@ -71,7 +72,12 @@ downstream. O dataset original **nunca** é sobrescrito.
 | Cenário | Execução | Acoplamento |
 |---|---|---|
 | `baseline` | `src/baseline/stateless_pipeline.py` | importação direta de `tools.py` |
-| `mcp` | orquestrador LangGraph + cliente MCP | ferramentas via protocolo MCP (stdio) |
+| `mcp` (plano fixo) | orquestrador LangGraph + cliente MCP | ferramentas via protocolo MCP (stdio) |
+| `agents` (multiagente) | supervisor LangGraph + agentes + cliente MCP | ferramentas via protocolo MCP (stdio) |
+
+`baseline` e `mcp` executam as mesmas etapas fixas (o `mcp` é a condição de
+controle do protocolo). `agents` é a arquitetura proposta: os agentes decidem
+o tratamento de cada coluna.
 
 Fluxo funcional comum: profile → remove_duplicates → impute → validate →
 (HITL) → normalize → encode → finalize.
@@ -105,6 +111,41 @@ ou acrescentar uma ferramenta/servidor que siga o contrato altera apenas
 `tests/integration/test_langgraph_orchestrator.py` (servidor de terceiros em
 `tests/fixtures/extra_mcp_server.py` incluído só por configuração).
 
+### 4.2 Equipe de agentes (cenário `agents`)
+
+Especificação declarativa em `configs/agents/*.json` (papel, servidores
+permitidos, ferramenta de observação, regras `condição -> ação`, objetivo) e
+`configs/teams/default.json` (membros em ordem: agente de limpeza, revisão
+humana, agente de engenharia de variáveis; `max_attempts`).
+
+- **ciclo do agente** (`src/orchestrator/supervisor.py`): `observe` (perfil do
+  dataset corrente, com `column_profile` por coluna) -> `decide`
+  (`src/orchestrator/team.py::RulePolicy`: primeira regra aplicável; cada regra
+  dispara no máximo uma vez por ativação) -> `act` (ferramenta via MCP) -> nova
+  observação; termina quando nenhuma regra se aplica;
+- **supervisor**: `validate_team` (agentes x catálogo descoberto), `supervise`
+  (registra o *handoff* e ativa o próximo membro), `verify` (confere o objetivo
+  do agente; reativa até `max_attempts`, depois falha), `human_review`;
+- **política de decisão**: interface `DecisionPolicy`; `RulePolicy` é a única
+  implementação (uma política com LLM usaria a mesma interface);
+- **contexto da tarefa**: `protected_columns` (ex.: a coluna alvo) é passado em
+  tempo de execução e usado nas regras via `$context.protected_columns`.
+
+Decisões (regra, ferramenta, argumentos, colunas, justificativa, instante) e
+handoffs ficam no estado e, portanto, nos checkpoints.
+
+```bash
+poetry run python -m src.experiments.multiagent --dataset titanic --seeds 1-10
+poetry run python -m src.experiments.multiagent --dataset california --seeds 1-10
+poetry run python -m src.experiments.diagnose_identifiers
+# -> artifacts/multiagent/{runs,decisions,metrics,summary}.csv
+```
+
+`multiagent.py` roda baseline e equipe sobre o mesmo ruído e compara dados e
+downstream (diferenças pareadas e Wilcoxon). Em regressão, `nmae`/`nrmse` são
+os erros divididos pela amplitude do alvo, pois o baseline normaliza o alvo e
+a equipe o protege.
+
 ## 5. Diretórios
 
 ```
@@ -117,7 +158,8 @@ artifacts/reports/final_experiment_report.json
 artifacts/metrics/                 # data_metrics.{csv,json}, software_metrics.{csv,json}
 artifacts/downstream/              # downstream_metrics.{csv,json}
 artifacts/change_impact/           # change_impact.{csv,json}
-artifacts/governance/              # governance.csv, governance_<dataset>_seed<seed>.json
+artifacts/governance/              # governance.csv, governance_<modo>_<dataset>_seed<seed>.json
+artifacts/multiagent/              # runs.csv, decisions.csv, metrics.csv, summary.csv
 change_tasks/                      # change-sets das tarefas de mudança
 ```
 
@@ -139,7 +181,10 @@ change_tasks/                      # change-sets das tarefas de mudança
 
 Tarefas controladas de modificação da metodologia, versionadas em
 `change_tasks/<tarefa>/` como change-sets por cenário (`baseline.patch`,
-`mcp.patch`) e descritas em `task.json`:
+`mcp.patch`, `agents.patch`) e descritas em `task.json`. No cenário `agents` a
+mudança é feita nas regras dos agentes (`configs/agents/`); como a equipe
+decide por coluna, sua saída não é comparada byte a byte com a dos cenários de
+etapas fixas:
 
 | Tarefa | Mudança |
 |---|---|
@@ -191,9 +236,12 @@ O baseline não tem ponto de pausa nem estado persistido: registra-se que
 interrompê-lo no ponto equivalente exige reexecutar as etapas anteriores.
 
 ```bash
+# modo equipe (pausa na passagem de trabalho entre agentes)
+poetry run python -m src.experiments.governance run --dataset titanic --seed 42 --team configs/teams/default.json
+poetry run python -m src.experiments.governance run --dataset california --seed 42 --team configs/teams/default.json
+# modo plano fixo
 poetry run python -m src.experiments.governance run --dataset titanic --seed 42
-poetry run python -m src.experiments.governance run --dataset california --seed 42
-# -> artifacts/governance/governance.csv e governance_<dataset>_seed<seed>.json
+# -> artifacts/governance/governance.csv e governance_<modo>_<dataset>_seed<seed>.json
 ```
 
 Uma resposta de revisão não reconhecida nunca é tratada como aprovação.

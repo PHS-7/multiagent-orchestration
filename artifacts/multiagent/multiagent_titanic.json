@@ -1,0 +1,80 @@
+{
+  "experiment": "multiagent",
+  "dataset": "titanic",
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "timestamp_utc": "2026-11-15T00:04:18.870040+00:00",
+  "team_path": "/home/phs7/Desktop/personal-projects/TCC/multiagent-orchestration/configs/teams/default.json",
+  "summary": [
+    {
+      "dataset": "titanic",
+      "metric": "accuracy",
+      "n_obs": 10,
+      "baseline_mean": 0.8058295964125561,
+      "baseline_std": 0.025546985454172964,
+      "multiagent_mean": 0.7905829596412556,
+      "multiagent_std": 0.021249907258578112,
+      "delta_mean": -0.015246636771300438,
+      "delta_std": 0.007680258641952253,
+      "delta_min": -0.026905829596412523,
+      "delta_max": -0.004484304932735439,
+      "seeds_multiagent_better": 0,
+      "wilcoxon_p": 0.001953125
+    },
+    {
+      "dataset": "titanic",
+      "metric": "f1",
+      "n_obs": 10,
+      "baseline_mean": 0.8039562477937583,
+      "baseline_std": 0.025683171327150263,
+      "multiagent_mean": 0.7884632325142701,
+      "multiagent_std": 0.021007023815938927,
+      "delta_mean": -0.015493015279488154,
+      "delta_std": 0.007385607764469571,
+      "delta_min": -0.026460401617649842,
+      "delta_max": -0.005467054600290511,
+      "seeds_multiagent_better": 0,
+      "wilcoxon_p": 0.001953125
+    },
+    {
+      "dataset": "titanic",
+      "metric": "precision",
+      "n_obs": 10,
+      "baseline_mean": 0.8043092595859873,
+      "baseline_std": 0.025968942696795873,
+      "multiagent_mean": 0.7888491017930741,
+      "multiagent_std": 0.02159871904973325,
+      "delta_mean": -0.015460157792913121,
+      "delta_std": 0.007570681417207464,
+      "delta_min": -0.02628233820477488,
+      "delta_max": -0.00539567660999396,
+      "seeds_multiagent_better": 0,
+      "wilcoxon_p": 0.001953125
+    },
+    {
+      "dataset": "titanic",
+      "metric": "recall",
+      "n_obs": 10,
+      "baseline_mean": 0.8058295964125561,
+      "baseline_std": 0.025546985454172964,
+      "multiagent_mean": 0.7905829596412556,
+      "multiagent_std": 0.021249907258578112,
+      "delta_mean": -0.015246636771300438,
+      "delta_std": 0.007680258641952253,
+      "delta_min": -0.026905829596412523,
+      "delta_max": -0.004484304932735439,
+      "seeds_multiagent_better": 0,
+      "wilcoxon_p": 0.001953125
+    }
+  ]
+}

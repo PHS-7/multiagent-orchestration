@@ -1,0 +1,186 @@
+{
+  "experiment": "governance",
+  "mode": "team",
+  "team_path": "configs/teams/default.json",
+  "dataset": "california",
+  "seed": 42,
+  "timestamp_utc": "2026-11-15T00:08:34.566590+00:00",
+  "plan_path": "/home/phs7/Desktop/personal-projects/TCC/multiagent-orchestration/configs/pipelines/default.json",
+  "tool_steps_before_review": 4,
+  "tool_steps_total": 6,
+  "scenarios": [
+    {
+      "scenario": "G0_referencia",
+      "paused": false,
+      "process_restarted": false,
+      "checkpoints_at_pause": null,
+      "checkpoints_final": 30,
+      "operations_before_pause": null,
+      "operations_after_resume": null,
+      "operations_reexecuted": 0,
+      "decisions_before_pause": null,
+      "decisions_after_resume": null,
+      "artifacts_before_pause_preserved": null,
+      "final_status": "completed",
+      "human_decision": "approve",
+      "review_logged": true,
+      "human_reviews": [
+        {
+          "step": "revisao_da_limpeza",
+          "mode": "simulated",
+          "decision": "approve",
+          "timestamp": "2026-11-15T00:07:59.919616+00:00"
+        }
+      ],
+      "tool_reports": 13,
+      "tool_reports_with_timestamp": 13,
+      "output_equals_reference": true,
+      "output_sha256": "46df4b73ccb12cb9afcd2fe230267ab3db3cfb11aaacdaff8e868a41c69d6ca2",
+      "operations": [
+        "validate_team",
+        "supervise->data_cleaner",
+        "data_cleaner:profile_dataset",
+        "data_cleaner:remove_duplicates",
+        "data_cleaner:profile_dataset",
+        "data_cleaner:impute_missing_values",
+        "data_cleaner:profile_dataset",
+        "data_cleaner:impute_missing_values",
+        "data_cleaner:profile_dataset",
+        "data_cleaner:validate_missing_values",
+        "revisao_da_limpeza",
+        "supervise->feature_engineer",
+        "feature_engineer:profile_features",
+        "feature_engineer:normalize_numeric_columns",
+        "feature_engineer:profile_features",
+        "feature_engineer:normalize_numeric_columns",
+        "feature_engineer:profile_features",
+        "finalize"
+      ],
+      "artifacts_final": [
+        "01_data_cleaner_remover_duplicatas.csv",
+        "02_data_cleaner_imputar_mediana.csv",
+        "03_data_cleaner_imputar_media.csv",
+        "04_feature_engineer_normalizar_zscore.csv",
+        "05_feature_engineer_normalizar_minmax.csv"
+      ],
+      "mode": "team"
+    },
+    {
+      "scenario": "G1_pausa_aprovacao",
+      "paused": true,
+      "process_restarted": true,
+      "checkpoints_at_pause": 17,
+      "checkpoints_final": 30,
+      "operations_before_pause": 10,
+      "operations_after_resume": 8,
+      "operations_reexecuted": 0,
+      "decisions_before_pause": 3,
+      "decisions_after_resume": 2,
+      "artifacts_before_pause_preserved": true,
+      "final_status": "completed",
+      "human_decision": "approve",
+      "review_logged": true,
+      "human_reviews": [
+        {
+          "step": "revisao_da_limpeza",
+          "mode": "interrupt",
+          "reviewer": "revisor-experimento",
+          "comment": "Dados imputados conferidos; pode prosseguir.",
+          "decision": "approve",
+          "timestamp": "2026-11-15T00:08:15.702643+00:00"
+        }
+      ],
+      "tool_reports": 13,
+      "tool_reports_with_timestamp": 13,
+      "output_equals_reference": true,
+      "output_sha256": "46df4b73ccb12cb9afcd2fe230267ab3db3cfb11aaacdaff8e868a41c69d6ca2",
+      "operations": [
+        "validate_team",
+        "supervise->data_cleaner",
+        "data_cleaner:profile_dataset",
+        "data_cleaner:remove_duplicates",
+        "data_cleaner:profile_dataset",
+        "data_cleaner:impute_missing_values",
+        "data_cleaner:profile_dataset",
+        "data_cleaner:impute_missing_values",
+        "data_cleaner:profile_dataset",
+        "data_cleaner:validate_missing_values",
+        "revisao_da_limpeza",
+        "supervise->feature_engineer",
+        "feature_engineer:profile_features",
+        "feature_engineer:normalize_numeric_columns",
+        "feature_engineer:profile_features",
+        "feature_engineer:normalize_numeric_columns",
+        "feature_engineer:profile_features",
+        "finalize"
+      ],
+      "artifacts_final": [
+        "01_data_cleaner_remover_duplicatas.csv",
+        "02_data_cleaner_imputar_mediana.csv",
+        "03_data_cleaner_imputar_media.csv",
+        "04_feature_engineer_normalizar_zscore.csv",
+        "05_feature_engineer_normalizar_minmax.csv"
+      ],
+      "mode": "team"
+    },
+    {
+      "scenario": "G2_pausa_rejeicao",
+      "paused": true,
+      "process_restarted": true,
+      "checkpoints_at_pause": 17,
+      "checkpoints_final": 19,
+      "operations_before_pause": 10,
+      "operations_after_resume": 2,
+      "operations_reexecuted": 0,
+      "decisions_before_pause": 3,
+      "decisions_after_resume": 0,
+      "artifacts_before_pause_preserved": true,
+      "final_status": "rejected_by_human",
+      "human_decision": "reject",
+      "review_logged": true,
+      "human_reviews": [
+        {
+          "step": "revisao_da_limpeza",
+          "mode": "interrupt",
+          "reviewer": "revisor-experimento",
+          "comment": "Imputação por média inadequada; interromper.",
+          "decision": "reject",
+          "timestamp": "2026-11-15T00:08:31.255424+00:00"
+        }
+      ],
+      "tool_reports": 8,
+      "tool_reports_with_timestamp": 8,
+      "output_equals_reference": false,
+      "output_sha256": "233f42eefed18fa990321be544528df7a3f8045e2accd7106ecb9df61a1c311c",
+      "operations": [
+        "validate_team",
+        "supervise->data_cleaner",
+        "data_cleaner:profile_dataset",
+        "data_cleaner:remove_duplicates",
+        "data_cleaner:profile_dataset",
+        "data_cleaner:impute_missing_values",
+        "data_cleaner:profile_dataset",
+        "data_cleaner:impute_missing_values",
+        "data_cleaner:profile_dataset",
+        "data_cleaner:validate_missing_values",
+        "revisao_da_limpeza",
+        "finalize"
+      ],
+      "artifacts_final": [
+        "01_data_cleaner_remover_duplicatas.csv",
+        "02_data_cleaner_imputar_mediana.csv",
+        "03_data_cleaner_imputar_media.csv"
+      ],
+      "mode": "team"
+    }
+  ],
+  "baseline": {
+    "scenario": "baseline",
+    "supports_pause": false,
+    "persisted_state": false,
+    "operations_full_run": 6,
+    "operations_reexecuted_on_restart": 4,
+    "human_decision_logged": false,
+    "output_equals_reference": false
+  }
+}
