@@ -1,0 +1,13 @@
+diff --git a/configs/agents/feature_engineer.json b/configs/agents/feature_engineer.json
+index 0dcd21a..9abf14e 100644
+--- a/configs/agents/feature_engineer.json
++++ b/configs/agents/feature_engineer.json
+@@ -27,7 +27,7 @@
+         ],
+         "exclude": "$context.protected_columns"
+       },
+-      "action": {"tool": "normalize_numeric_columns", "args": {"method": "minmax", "columns": "$selected"}},
++      "action": {"tool": "normalize_numeric_columns", "args": {"method": "zscore", "columns": "$selected"}},
+       "rationale": "Colunas numéricas aproximadamente simétricas."
+     },
+     {
