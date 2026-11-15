@@ -1,7 +1,7 @@
 {
   "scenario": "change_impact",
-  "timestamp_utc": "2026-11-15T00:09:34.037490+00:00",
-  "base_commit": "a1ff5e5aacb5f8c2a5709a2ac7adcbd73da24718",
+  "timestamp_utc": "2026-11-15T00:26:25.619131+00:00",
+  "base_commit": "379eeec00b5a99e16e4183099577805163f5c4b4",
   "working_tree_clean": false,
   "original_outputs_equivalent": true,
   "original_sha256": {

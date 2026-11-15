@@ -9,18 +9,18 @@
     "imports_tools_directly": true
   },
   "orchestrator_mcp": {
-    "files": 7,
-    "loc": 1039,
-    "sloc": 686,
-    "total_cc": 193,
-    "avg_cc": 2.757142857142857,
+    "files": 10,
+    "loc": 1891,
+    "sloc": 1342,
+    "total_cc": 375,
+    "avg_cc": 3.260869565217391,
     "direct_tool_imports": 0,
     "imports_tools_directly": false
   },
   "mcp_servers": {
     "files": 7,
-    "loc": 766,
-    "sloc": 500,
+    "loc": 768,
+    "sloc": 502,
     "total_cc": 118,
     "avg_cc": 2.8780487804878048,
     "direct_tool_imports": 2,
