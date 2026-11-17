@@ -25,3 +25,5 @@ artifacts/multiagent/work/
 
 .DS_Store
 .vscode/
+artifacts/reactivation/work/
+artifacts/timing/work/

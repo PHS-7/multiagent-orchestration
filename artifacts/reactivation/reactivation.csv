@@ -1,0 +1,61 @@
+dataset,seed,team,status,agents_activated,first_agent_activations,goal_checks,goal_checks_failed,decisions_attempt1,decisions_attempt2,tool_calls,next_agent_activated,output_equals_default,errors
+titanic,1,padrao,completed,2,1,1,0,5,0,19,True,True,
+titanic,1,reativacao,completed,2,2,2,1,3,2,21,True,True,
+titanic,1,esgotamento,failed,1,2,2,2,3,0,10,False,False,data_cleaner/goal: objetivo não atingido após 2 tentativa(s)
+titanic,2,padrao,completed,2,1,1,0,5,0,19,True,True,
+titanic,2,reativacao,completed,2,2,2,1,3,2,21,True,True,
+titanic,2,esgotamento,failed,1,2,2,2,3,0,10,False,False,data_cleaner/goal: objetivo não atingido após 2 tentativa(s)
+titanic,3,padrao,completed,2,1,1,0,5,0,19,True,True,
+titanic,3,reativacao,completed,2,2,2,1,3,2,21,True,True,
+titanic,3,esgotamento,failed,1,2,2,2,3,0,10,False,False,data_cleaner/goal: objetivo não atingido após 2 tentativa(s)
+titanic,4,padrao,completed,2,1,1,0,5,0,19,True,True,
+titanic,4,reativacao,completed,2,2,2,1,3,2,21,True,True,
+titanic,4,esgotamento,failed,1,2,2,2,3,0,10,False,False,data_cleaner/goal: objetivo não atingido após 2 tentativa(s)
+titanic,5,padrao,completed,2,1,1,0,5,0,19,True,True,
+titanic,5,reativacao,completed,2,2,2,1,3,2,21,True,True,
+titanic,5,esgotamento,failed,1,2,2,2,3,0,10,False,False,data_cleaner/goal: objetivo não atingido após 2 tentativa(s)
+titanic,6,padrao,completed,2,1,1,0,5,0,19,True,True,
+titanic,6,reativacao,completed,2,2,2,1,3,2,21,True,True,
+titanic,6,esgotamento,failed,1,2,2,2,3,0,10,False,False,data_cleaner/goal: objetivo não atingido após 2 tentativa(s)
+titanic,7,padrao,completed,2,1,1,0,5,0,19,True,True,
+titanic,7,reativacao,completed,2,2,2,1,3,2,21,True,True,
+titanic,7,esgotamento,failed,1,2,2,2,3,0,10,False,False,data_cleaner/goal: objetivo não atingido após 2 tentativa(s)
+titanic,8,padrao,completed,2,1,1,0,5,0,19,True,True,
+titanic,8,reativacao,completed,2,2,2,1,3,2,21,True,True,
+titanic,8,esgotamento,failed,1,2,2,2,3,0,10,False,False,data_cleaner/goal: objetivo não atingido após 2 tentativa(s)
+titanic,9,padrao,completed,2,1,1,0,5,0,19,True,True,
+titanic,9,reativacao,completed,2,2,2,1,3,2,21,True,True,
+titanic,9,esgotamento,failed,1,2,2,2,3,0,10,False,False,data_cleaner/goal: objetivo não atingido após 2 tentativa(s)
+titanic,10,padrao,completed,2,1,1,0,5,0,19,True,True,
+titanic,10,reativacao,completed,2,2,2,1,3,2,21,True,True,
+titanic,10,esgotamento,failed,1,2,2,2,3,0,10,False,False,data_cleaner/goal: objetivo não atingido após 2 tentativa(s)
+california,1,padrao,completed,2,1,1,0,3,0,13,True,True,
+california,1,reativacao,completed,2,1,1,0,3,0,13,True,True,
+california,1,esgotamento,completed,2,1,1,0,3,0,13,True,True,
+california,2,padrao,completed,2,1,1,0,3,0,13,True,True,
+california,2,reativacao,completed,2,1,1,0,3,0,13,True,True,
+california,2,esgotamento,completed,2,1,1,0,3,0,13,True,True,
+california,3,padrao,completed,2,1,1,0,3,0,13,True,True,
+california,3,reativacao,completed,2,1,1,0,3,0,13,True,True,
+california,3,esgotamento,completed,2,1,1,0,3,0,13,True,True,
+california,4,padrao,completed,2,1,1,0,3,0,13,True,True,
+california,4,reativacao,completed,2,1,1,0,3,0,13,True,True,
+california,4,esgotamento,completed,2,1,1,0,3,0,13,True,True,
+california,5,padrao,completed,2,1,1,0,3,0,13,True,True,
+california,5,reativacao,completed,2,1,1,0,3,0,13,True,True,
+california,5,esgotamento,completed,2,1,1,0,3,0,13,True,True,
+california,6,padrao,completed,2,1,1,0,3,0,13,True,True,
+california,6,reativacao,completed,2,1,1,0,3,0,13,True,True,
+california,6,esgotamento,completed,2,1,1,0,3,0,13,True,True,
+california,7,padrao,completed,2,1,1,0,3,0,13,True,True,
+california,7,reativacao,completed,2,1,1,0,3,0,13,True,True,
+california,7,esgotamento,completed,2,1,1,0,3,0,13,True,True,
+california,8,padrao,completed,2,1,1,0,3,0,13,True,True,
+california,8,reativacao,completed,2,1,1,0,3,0,13,True,True,
+california,8,esgotamento,completed,2,1,1,0,3,0,13,True,True,
+california,9,padrao,completed,2,1,1,0,3,0,13,True,True,
+california,9,reativacao,completed,2,1,1,0,3,0,13,True,True,
+california,9,esgotamento,completed,2,1,1,0,3,0,13,True,True,
+california,10,padrao,completed,2,1,1,0,3,0,13,True,True,
+california,10,reativacao,completed,2,1,1,0,3,0,13,True,True,
+california,10,esgotamento,completed,2,1,1,0,3,0,13,True,True,

@@ -1,0 +1,17 @@
+{
+  "name": "equipe-esgotamento",
+  "description": "Falha induzida não recuperável: o agente de limpeza não atinge o objetivo em nenhuma ativação.",
+  "max_attempts": 2,
+  "members": [
+    {
+      "agent": "data_cleaner_somente_numerico.json"
+    },
+    {
+      "type": "human_review",
+      "id": "revisao_da_limpeza"
+    },
+    {
+      "agent": "../agents/feature_engineer.json"
+    }
+  ]
+}

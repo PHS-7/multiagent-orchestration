@@ -1,0 +1,101 @@
+{
+  "experiment": "timing",
+  "timestamp_utc": "2026-11-17T03:46:46.077397+00:00",
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "machine": {
+    "platform": "Linux-7.0.0-43-generic-x86_64-with-glibc2.43",
+    "processor": "",
+    "python": "3.12.16"
+  },
+  "summary": [
+    {
+      "dataset": "titanic",
+      "scenario": "baseline",
+      "n_obs": 10,
+      "tool_calls": 6,
+      "connect_mean_s": 0.0,
+      "run_mean_s": 0.6988308486000279,
+      "total_mean_s": 0.6988308486000279,
+      "total_std_s": 0.021700542430214086,
+      "total_min_s": 0.6755376649998652,
+      "total_max_s": 0.7514704899995195,
+      "ratio_to_baseline": 1.0
+    },
+    {
+      "dataset": "titanic",
+      "scenario": "plano_fixo",
+      "n_obs": 10,
+      "tool_calls": 6,
+      "connect_mean_s": 2.1867485613997815,
+      "run_mean_s": 1.2881664079000075,
+      "total_mean_s": 3.8438771026998437,
+      "total_std_s": 0.3398474488170406,
+      "total_min_s": 3.5713591789999555,
+      "total_max_s": 4.493663489999562,
+      "ratio_to_baseline": 5.500439928203379
+    },
+    {
+      "dataset": "titanic",
+      "scenario": "multiagente",
+      "n_obs": 10,
+      "tool_calls": 19,
+      "connect_mean_s": 2.183978554799887,
+      "run_mean_s": 2.325281542799985,
+      "total_mean_s": 4.886570084400046,
+      "total_std_s": 0.28636487693341656,
+      "total_min_s": 4.426187281999773,
+      "total_max_s": 5.35768658500001,
+      "ratio_to_baseline": 6.9924933826108875
+    },
+    {
+      "dataset": "california",
+      "scenario": "baseline",
+      "n_obs": 10,
+      "tool_calls": 6,
+      "connect_mean_s": 0.0,
+      "run_mean_s": 1.8267128504002357,
+      "total_mean_s": 1.8267128504002357,
+      "total_std_s": 0.015008103265410652,
+      "total_min_s": 1.7953527720001148,
+      "total_max_s": 1.8443460450007478,
+      "ratio_to_baseline": 1.0
+    },
+    {
+      "dataset": "california",
+      "scenario": "plano_fixo",
+      "n_obs": 10,
+      "tool_calls": 6,
+      "connect_mean_s": 2.2028943825999705,
+      "run_mean_s": 2.237686037900039,
+      "total_mean_s": 4.811350650699933,
+      "total_std_s": 0.17643330179849212,
+      "total_min_s": 4.700043361000098,
+      "total_max_s": 5.1432775900002525,
+      "ratio_to_baseline": 2.6338844934745813
+    },
+    {
+      "dataset": "california",
+      "scenario": "multiagente",
+      "n_obs": 10,
+      "tool_calls": 13,
+      "connect_mean_s": 2.1878163968999615,
+      "run_mean_s": 3.860247400299886,
+      "total_mean_s": 6.423686776900013,
+      "total_std_s": 0.4001059363359408,
+      "total_min_s": 6.114958013999967,
+      "total_max_s": 7.499277883000104,
+      "ratio_to_baseline": 3.516527940060515
+    }
+  ]
+}

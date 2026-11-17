@@ -1,0 +1,78 @@
+{
+  "n_seeds": 10,
+  "identifier_columns_mean": 1573.0,
+  "shared_columns_mean": 150.4,
+  "unique_columns_mean": 1422.6,
+  "summary": [
+    {
+      "variant": "baseline",
+      "accuracy_mean": 0.8058295964125561,
+      "accuracy_std": 0.025546985454172964,
+      "delta_vs_baseline": 0.0,
+      "wilcoxon_p": null
+    },
+    {
+      "variant": "baseline_sem_identificadores",
+      "accuracy_mean": 0.7964125560538117,
+      "accuracy_std": 0.019397462717498745,
+      "delta_vs_baseline": -0.009417040358744378,
+      "wilcoxon_p": 0.02734375
+    },
+    {
+      "variant": "baseline_sem_nome",
+      "accuracy_mean": 0.8058295964125561,
+      "accuracy_std": 0.020500680628990978,
+      "delta_vs_baseline": 1.1102230246251566e-17,
+      "wilcoxon_p": 1.0
+    },
+    {
+      "variant": "baseline_sem_bilhete",
+      "accuracy_mean": 0.794170403587444,
+      "accuracy_std": 0.021604444407590136,
+      "delta_vs_baseline": -0.011659192825112085,
+      "wilcoxon_p": 0.00390625
+    },
+    {
+      "variant": "baseline_sem_cabine",
+      "accuracy_mean": 0.8071748878923767,
+      "accuracy_std": 0.025542612093624927,
+      "delta_vs_baseline": 0.0013452914798206318,
+      "wilcoxon_p": 0.5
+    },
+    {
+      "variant": "baseline_so_compartilhadas",
+      "accuracy_mean": 0.8094170403587444,
+      "accuracy_std": 0.02308437251342378,
+      "delta_vs_baseline": 0.0035874439461883512,
+      "wilcoxon_p": 0.17578125
+    },
+    {
+      "variant": "baseline_so_unicas",
+      "accuracy_mean": 0.7937219730941704,
+      "accuracy_std": 0.021661250741688242,
+      "delta_vs_baseline": -0.01210762331838563,
+      "wilcoxon_p": 0.001953125
+    },
+    {
+      "variant": "baseline_sem_ident_mais_cabine_informada",
+      "accuracy_mean": 0.795067264573991,
+      "accuracy_std": 0.023257941667964015,
+      "delta_vs_baseline": -0.010762331838565009,
+      "wilcoxon_p": 0.11328125
+    },
+    {
+      "variant": "multiagente",
+      "accuracy_mean": 0.7905829596412556,
+      "accuracy_std": 0.021249907258578112,
+      "delta_vs_baseline": -0.015246636771300438,
+      "wilcoxon_p": 0.001953125
+    },
+    {
+      "variant": "multiagente_mais_cabine_informada",
+      "accuracy_mean": 0.7865470852017937,
+      "accuracy_std": 0.028767980206204857,
+      "delta_vs_baseline": -0.019282511210762333,
+      "wilcoxon_p": 0.00390625
+    }
+  ]
+}

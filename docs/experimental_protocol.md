@@ -246,6 +246,47 @@ poetry run python -m src.experiments.governance run --dataset titanic --seed 42
 
 Uma resposta de revisão não reconhecida nunca é tratada como aprovação.
 
+### 6.3 Experimento de reativação (falha induzida)
+
+Nos experimentos principais o agente de limpeza atinge o objetivo na primeira
+ativação. Para exercitar a reativação pelo supervisor, a falha é induzida pela
+configuração do agente, em `configs/experiments/`:
+
+- `equipe_reativacao.json`: o agente de limpeza só trata colunas categóricas
+  quando reativado (condição `$attempt > 1`); o objetivo falha na primeira
+  ativação e é atingido na segunda;
+- `equipe_esgotamento.json`: o agente de limpeza não tem regras para colunas
+  categóricas; o supervisor encerra com falha após `max_attempts` ativações.
+
+```bash
+poetry run python -m src.experiments.reactivation --seeds 1-10
+# -> artifacts/reactivation/reactivation.{csv,json}
+```
+
+### 6.4 Tempo de execução
+
+Tempo de relógio dos três cenários sobre o mesmo dataset ruidoso, separado em
+conexão aos servidores e execução. Uma execução de aquecimento por dataset é
+descartada. Os valores dependem da máquina.
+
+```bash
+poetry run python -m src.experiments.timing --seeds 1-10
+# -> artifacts/timing/{timing,summary}.csv e timing.json
+```
+
+### 6.5 Diagnóstico das colunas de identificadores (Titanic)
+
+Análises pós-hoc sobre as saídas de `src.experiments.multiagent`:
+`diagnose_identifiers` reavalia o baseline sem as colunas derivadas de nome,
+bilhete e cabine; `diagnose_identifier_signal` separa essas colunas por origem
+e entre valores compartilhados e únicos, e testa a explicação alternativa de
+que o ganho vem de saber se a cabine foi informada.
+
+```bash
+poetry run python -m src.experiments.diagnose_identifier_signal
+# -> artifacts/multiagent/titanic_identifier_signal.{csv,json}
+```
+
 ## 7. Formato dos relatórios
 
 Todo relatório de execução carrega o envelope comum:

@@ -1,0 +1,91 @@
+{
+  "name": "data_cleaner",
+  "role": "Variante do agente de limpeza para o experimento de reativação: não possui regras para colunas categóricas, de modo que o objetivo não pode ser atingido quando elas têm valores ausentes.",
+  "servers": [
+    "data-cleaner"
+  ],
+  "observe": {
+    "tool": "profile_dataset"
+  },
+  "rules": [
+    {
+      "id": "remover_duplicatas",
+      "when": [
+        {
+          "metric": "details.n_duplicates",
+          "op": ">",
+          "value": 0
+        }
+      ],
+      "action": {
+        "tool": "remove_duplicates"
+      },
+      "rationale": "O perfil indica linhas duplicadas."
+    },
+    {
+      "id": "imputar_mediana",
+      "select": {
+        "from": "details.column_profile",
+        "where": [
+          {
+            "field": "kind",
+            "op": "==",
+            "value": "numeric"
+          },
+          {
+            "field": "missing",
+            "op": ">",
+            "value": 0
+          },
+          {
+            "field": "abs_skewness",
+            "op": ">",
+            "value": 1.0
+          }
+        ]
+      },
+      "action": {
+        "tool": "impute_missing_values",
+        "args": {
+          "strategy": "median",
+          "columns": "$selected"
+        }
+      },
+      "rationale": "Colunas numéricas assimétricas (|assimetria| > 1): a mediana é menos sensível a valores extremos."
+    },
+    {
+      "id": "imputar_media",
+      "select": {
+        "from": "details.column_profile",
+        "where": [
+          {
+            "field": "kind",
+            "op": "==",
+            "value": "numeric"
+          },
+          {
+            "field": "missing",
+            "op": ">",
+            "value": 0
+          }
+        ]
+      },
+      "action": {
+        "tool": "impute_missing_values",
+        "args": {
+          "strategy": "mean",
+          "columns": "$selected"
+        }
+      },
+      "rationale": "Colunas numéricas aproximadamente simétricas com valores ausentes."
+    }
+  ],
+  "goal": {
+    "tool": "validate_missing_values",
+    "expect": {
+      "field": "status",
+      "op": "==",
+      "value": "success"
+    }
+  }
+}

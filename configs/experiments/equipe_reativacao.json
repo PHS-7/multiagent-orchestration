@@ -1,0 +1,17 @@
+{
+  "name": "equipe-reativacao",
+  "description": "Falha induzida recuperável: o agente de limpeza só atinge o objetivo na segunda ativação.",
+  "max_attempts": 2,
+  "members": [
+    {
+      "agent": "data_cleaner_duas_passagens.json"
+    },
+    {
+      "type": "human_review",
+      "id": "revisao_da_limpeza"
+    },
+    {
+      "agent": "../agents/feature_engineer.json"
+    }
+  ]
+}

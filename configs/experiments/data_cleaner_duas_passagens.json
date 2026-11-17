@@ -1,0 +1,158 @@
+{
+  "name": "data_cleaner",
+  "role": "Variante do agente de limpeza para o experimento de reativação: na primeira ativação trata apenas duplicatas e colunas numéricas; as regras para colunas categóricas só se aplicam quando o supervisor o reativa.",
+  "servers": [
+    "data-cleaner"
+  ],
+  "observe": {
+    "tool": "profile_dataset"
+  },
+  "rules": [
+    {
+      "id": "remover_duplicatas",
+      "when": [
+        {
+          "metric": "details.n_duplicates",
+          "op": ">",
+          "value": 0
+        }
+      ],
+      "action": {
+        "tool": "remove_duplicates"
+      },
+      "rationale": "O perfil indica linhas duplicadas."
+    },
+    {
+      "id": "imputar_mediana",
+      "select": {
+        "from": "details.column_profile",
+        "where": [
+          {
+            "field": "kind",
+            "op": "==",
+            "value": "numeric"
+          },
+          {
+            "field": "missing",
+            "op": ">",
+            "value": 0
+          },
+          {
+            "field": "abs_skewness",
+            "op": ">",
+            "value": 1.0
+          }
+        ]
+      },
+      "action": {
+        "tool": "impute_missing_values",
+        "args": {
+          "strategy": "median",
+          "columns": "$selected"
+        }
+      },
+      "rationale": "Colunas numéricas assimétricas (|assimetria| > 1): a mediana é menos sensível a valores extremos."
+    },
+    {
+      "id": "imputar_media",
+      "select": {
+        "from": "details.column_profile",
+        "where": [
+          {
+            "field": "kind",
+            "op": "==",
+            "value": "numeric"
+          },
+          {
+            "field": "missing",
+            "op": ">",
+            "value": 0
+          }
+        ]
+      },
+      "action": {
+        "tool": "impute_missing_values",
+        "args": {
+          "strategy": "mean",
+          "columns": "$selected"
+        }
+      },
+      "rationale": "Colunas numéricas aproximadamente simétricas com valores ausentes."
+    },
+    {
+      "id": "imputar_constante",
+      "select": {
+        "from": "details.column_profile",
+        "where": [
+          {
+            "field": "kind",
+            "op": "==",
+            "value": "categorical"
+          },
+          {
+            "field": "missing_fraction",
+            "op": ">",
+            "value": 0.5
+          }
+        ]
+      },
+      "action": {
+        "tool": "impute_missing_values",
+        "args": {
+          "strategy": "constant",
+          "fill_value": "desconhecido",
+          "columns": "$selected"
+        }
+      },
+      "rationale": "Colunas categóricas com mais da metade dos valores ausentes: a moda não é representativa.",
+      "when": [
+        {
+          "metric": "$attempt",
+          "op": ">",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "imputar_moda",
+      "select": {
+        "from": "details.column_profile",
+        "where": [
+          {
+            "field": "kind",
+            "op": "==",
+            "value": "categorical"
+          },
+          {
+            "field": "missing",
+            "op": ">",
+            "value": 0
+          }
+        ]
+      },
+      "action": {
+        "tool": "impute_missing_values",
+        "args": {
+          "strategy": "mode",
+          "columns": "$selected"
+        }
+      },
+      "rationale": "Colunas categóricas com poucos valores ausentes.",
+      "when": [
+        {
+          "metric": "$attempt",
+          "op": ">",
+          "value": 1
+        }
+      ]
+    }
+  ],
+  "goal": {
+    "tool": "validate_missing_values",
+    "expect": {
+      "field": "status",
+      "op": "==",
+      "value": "success"
+    }
+  }
+}
